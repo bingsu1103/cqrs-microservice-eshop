@@ -14,7 +14,9 @@ only an HMAC-signed opaque session identifier in an HttpOnly cookie.
 6. `POST /api/auth/logout` requires both a synchronizer CSRF token and a trusted Origin.
 
 The BFF proxy is available at `/api/bff/{gateway-path}`. It adds the access token
-server-side and never returns Keycloak tokens to browser JavaScript.
+server-side and never returns Keycloak tokens to browser JavaScript. It creates
+`X-Correlation-ID` for each upstream request and exposes the Gateway correlation
+and rate-limit response headers to its caller.
 
 ## Local configuration
 

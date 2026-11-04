@@ -8,7 +8,7 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | 1 | Catalog Service — command side | DONE | Product/Brand/Category aggregate; JPA event store; uniqueness reservation; transactional outbox |
 | 2 | Catalog Service — query side | DONE | Mongo projections, public/admin query, filter/search/page, shadow rebuild và real-container verification |
 | 3 | Identity + Next.js BFF | DONE | Keycloak Authorization Code + PKCE; Redis server-side tokens; secure cookie, CSRF, refresh/logout và fixed-target BFF proxy |
-| 4 | API Gateway | TODO | JWT, CORS allowlist, routing, rate limit, correlation ID |
+| 4 | API Gateway | DONE | Keycloak JWT + audience/roles, CORS allowlist, Catalog routing, Redis token bucket, request limit và UUID correlation ID |
 | 5 | Inventory Service | TODO | adjustment ledger, reserve/release/confirm idempotent, concurrency tests |
 | 6 | Cart Service | TODO | Redis cart TTL, ownership, checkout revalidation |
 | 7 | Order Service | TODO | CQRS/Event Sourcing theo cùng convention; Axon Saga persistence trên PostgreSQL |
