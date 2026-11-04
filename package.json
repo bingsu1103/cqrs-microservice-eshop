@@ -1,0 +1,12 @@
+{
+  "name": "cqrs-microservice-eshop",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "web:dev": "npm run dev --workspace=storefront-web",
+    "web:test": "npm run test --workspace=storefront-web",
+    "web:verify": "npm run verify --workspace=storefront-web"
+  }
+}
