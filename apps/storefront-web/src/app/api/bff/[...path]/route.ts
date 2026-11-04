@@ -8,7 +8,10 @@ export const dynamic = "force-dynamic";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const FORWARDED_REQUEST_HEADERS = ["accept", "content-type", "idempotency-key", "if-none-match"];
-const FORWARDED_RESPONSE_HEADERS = ["cache-control", "content-type", "etag", "location", "retry-after"];
+const FORWARDED_RESPONSE_HEADERS = [
+  "cache-control", "content-type", "etag", "location", "retry-after",
+  "x-correlation-id", "x-ratelimit-remaining",
+];
 
 type Context = { params: Promise<{ path: string[] }> };
 
@@ -38,7 +41,7 @@ async function handler(request: NextRequest, context: Context) {
     if (value) headers.set(name, value);
   }
   if (session) headers.set("authorization", `Bearer ${session.accessToken}`);
-  headers.set("x-request-id", crypto.randomUUID());
+  headers.set("x-correlation-id", crypto.randomUUID());
 
   try {
     const upstream = await fetch(upstreamUrl, {

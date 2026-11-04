@@ -17,6 +17,27 @@ spring:
           httpclient:
             connect-timeout: 3000
             response-timeout: 10s
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+          routes:
+            - id: catalog-service
+              uri: ${eshop.gateway.catalog-uri}
+              predicates:
+                - Path=/api/v1/catalog/**,/api/v1/admin/products/**,/api/v1/admin/brands/**,/api/v1/admin/categories/**,/api/v1/admin/catalog/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@gatewayKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${GATEWAY_RATE_REPLENISH:30}
+                    redis-rate-limiter.burstCapacity: ${GATEWAY_RATE_BURST:60}
+                    redis-rate-limiter.requestedTokens: 1
+                - name: RequestSize
+                  args:
+                    maxSize: 1MB
+                - RemoveRequestHeader=Cookie
+                - RemoveResponseHeader=Set-Cookie
+                - RemoveResponseHeader=Server
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin RETAIN_FIRST
 
 server:
   port: ${SERVER_PORT:8080}
