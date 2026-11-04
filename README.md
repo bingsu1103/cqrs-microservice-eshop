@@ -13,3 +13,46 @@ Blueprint cho một cửa hàng thiết bị công nghệ (chuột, bàn phím, 
 ## Thứ tự thực hiện
 
 Phần mềm được hoàn thiện và kiểm thử bằng môi trường local trước. Chỉ sau khi API contract, luồng đặt hàng và các quality gate ổn định mới triển khai hạ tầng K3s/GitOps. Docker Compose phục vụ development không được xem là phase infrastructure production.
+
+## Chạy local
+
+`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory, MongoDB, Redis và
+Keycloak. Kafka là profile tùy chọn vì các outbox relay mặc định đang tắt.
+
+```bash
+docker compose -f compose.local.yml up -d --wait
+# Có thêm Kafka:
+docker compose -f compose.local.yml --profile events up -d --wait
+```
+
+Sau khi dependencies healthy, chạy các process ứng dụng ở ba terminal:
+
+```bash
+CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
+mvn -pl catalog-service spring-boot:run
+mvn -pl inventory-service spring-boot:run
+mvn -pl api-gateway spring-boot:run
+```
+
+Chạy UI/BFF ở terminal thứ tư:
+
+```bash
+APP_BASE_URL=http://localhost:3000 \
+API_GATEWAY_URL=http://localhost:8080 \
+KEYCLOAK_ISSUER=http://localhost:8081/realms/eshop-dev \
+KEYCLOAK_CLIENT_ID=storefront-bff \
+KEYCLOAK_CLIENT_SECRET=storefront-local-only-secret \
+REDIS_URL=redis://localhost:6379 \
+SESSION_SECRET=local-session-secret-must-have-at-least-32-characters \
+npm run web:dev
+```
+
+Mở `http://localhost:3000` và đăng nhập bằng tài khoản local-only
+`demo-admin` / `demo-admin-local-only`. Các credential này chỉ dành cho môi
+trường development, không được sử dụng ở dev/prod cluster.
+
+Dừng dependencies nhưng giữ data bằng:
+
+```bash
+docker compose -f compose.local.yml down
+```

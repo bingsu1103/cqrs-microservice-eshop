@@ -23,6 +23,7 @@
     {
       "clientId": "storefront-bff",
       "name": "Storefront BFF",
+      "secret": "storefront-local-only-secret",
       "enabled": true,
       "clientAuthenticatorType": "client-secret",
       "publicClient": false,
@@ -101,6 +102,24 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-admin",
+      "email": "demo-admin@eshop.local",
+      "firstName": "Demo",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["customer", "catalog-manager", "inventory-manager", "order-manager", "eshop-admin"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-admin-local-only",
+          "temporary": false
         }
       ]
     }
