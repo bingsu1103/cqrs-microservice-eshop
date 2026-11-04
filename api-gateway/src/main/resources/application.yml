@@ -38,6 +38,24 @@ spring:
                 - RemoveResponseHeader=Set-Cookie
                 - RemoveResponseHeader=Server
                 - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin RETAIN_FIRST
+            - id: inventory-service
+              uri: ${eshop.gateway.inventory-uri}
+              predicates:
+                - Path=/api/v1/inventory/**,/api/v1/admin/inventory/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@gatewayKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${GATEWAY_RATE_REPLENISH:30}
+                    redis-rate-limiter.burstCapacity: ${GATEWAY_RATE_BURST:60}
+                    redis-rate-limiter.requestedTokens: 1
+                - name: RequestSize
+                  args:
+                    maxSize: 1MB
+                - RemoveRequestHeader=Cookie
+                - RemoveResponseHeader=Set-Cookie
+                - RemoveResponseHeader=Server
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin RETAIN_FIRST
 
 server:
   port: ${SERVER_PORT:8080}
@@ -57,5 +75,6 @@ management:
 eshop:
   gateway:
     catalog-uri: ${CATALOG_SERVICE_URI:http://localhost:8082}
+    inventory-uri: ${INVENTORY_SERVICE_URI:http://localhost:8083}
     allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
     required-audience: ${GATEWAY_REQUIRED_AUDIENCE:api-gateway}

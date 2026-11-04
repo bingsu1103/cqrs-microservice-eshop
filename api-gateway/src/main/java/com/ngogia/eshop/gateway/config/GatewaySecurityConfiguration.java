@@ -42,7 +42,15 @@ public class GatewaySecurityConfiguration {
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/v1/catalog/**").permitAll()
                         .pathMatchers(HttpMethod.HEAD, "/api/v1/catalog/**").permitAll()
-                        .pathMatchers("/api/v1/admin/**").hasAnyRole("CATALOG_MANAGER", "ESHOP_ADMIN")
+                        .pathMatchers(HttpMethod.GET, "/api/v1/inventory/skus/*/availability").permitAll()
+                        .pathMatchers("/api/v1/admin/inventory/**")
+                        .hasAnyRole("INVENTORY_MANAGER", "ESHOP_ADMIN")
+                        .pathMatchers("/api/v1/inventory/reservations/**")
+                        .hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
+                        .pathMatchers("/api/v1/admin/products/**", "/api/v1/admin/brands/**",
+                                "/api/v1/admin/categories/**", "/api/v1/admin/catalog/**")
+                        .hasAnyRole("CATALOG_MANAGER", "ESHOP_ADMIN")
+                        .pathMatchers("/api/v1/admin/**").hasRole("ESHOP_ADMIN")
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter))
