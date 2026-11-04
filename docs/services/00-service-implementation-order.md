@@ -5,8 +5,8 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | Thứ tự | Service/capability | Trạng thái | Exit criteria chính |
 |---:|---|---|---|
 | 0 | Architecture decisions | IN PROGRESS | ADR-001 dùng Axon Framework 4 embedded, không Axon Server; thống nhất hai service template |
-| 1 | Catalog Service — command side | REWORK | Refactor scaffold hiện tại sang `command/aggregate`, `command/command`, `command/controller`, `command/event`; JPA event store PostgreSQL |
-| 2 | Catalog Service — query side | TODO | `query/controller`, `query/queries`, `query/projection`, MongoDB read model và rebuild projection |
+| 1 | Catalog Service — command side | DONE | Product/Brand/Category aggregate; JPA event store; uniqueness reservation; transactional outbox |
+| 2 | Catalog Service — query side | DONE | Mongo projections, public/admin query, filter/search/page, shadow rebuild và real-container verification |
 | 3 | Identity + Next.js BFF | TODO | Keycloak login/logout, server-side tokens, secure session/CSRF |
 | 4 | API Gateway | TODO | JWT, CORS allowlist, routing, rate limit, correlation ID |
 | 5 | Inventory Service | TODO | adjustment ledger, reserve/release/confirm idempotent, concurrency tests |

@@ -18,6 +18,9 @@ public record ProductResponse(
         Map<String, String> attributes,
         ProductStatus status,
         List<SkuResponse> skus,
+        List<MediaResponse> media,
+        long minPrice,
+        long maxPrice,
         long version,
         Instant updatedAt
 ) {
@@ -32,6 +35,9 @@ public record ProductResponse(
                 view.attributes(),
                 view.status(),
                 view.skus().stream().map(SkuResponse::from).toList(),
+                view.media().stream().map(MediaResponse::from).toList(),
+                view.minPrice(),
+                view.maxPrice(),
                 view.aggregateVersion(),
                 view.updatedAt()
         );
@@ -48,6 +54,12 @@ public record ProductResponse(
             return new SkuResponse(
                     sku.skuId(), sku.code(), sku.optionValues(), sku.priceAmount(), sku.currency()
             );
+        }
+    }
+
+    public record MediaResponse(String objectKey, String altText, int sortOrder) {
+        static MediaResponse from(ProductView.MediaView media) {
+            return new MediaResponse(media.objectKey(), media.altText(), media.sortOrder());
         }
     }
 }

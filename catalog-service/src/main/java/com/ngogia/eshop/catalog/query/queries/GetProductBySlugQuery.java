@@ -1,4 +1,6 @@
 package com.ngogia.eshop.catalog.query.queries;
 
-public record GetProductBySlugQuery(String slug) {
+import com.ngogia.eshop.catalog.shared.model.ProductStatus;
+
+public record GetProductBySlugQuery(String slug, ProductStatus requiredStatus) {
 }

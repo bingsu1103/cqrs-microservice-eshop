@@ -34,7 +34,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health/**").permitAll()
-                        .requestMatchers("/api/v1/catalog/products/**").permitAll()
+                        .requestMatchers("/api/v1/catalog/**").permitAll()
                         .requestMatchers("/api/v1/admin/**")
                         .hasAnyRole("CATALOG_MANAGER", "ESHOP_ADMIN")
                         .anyRequest().authenticated())

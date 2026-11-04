@@ -3,9 +3,12 @@ package com.ngogia.eshop.catalog.command.aggregate;
 import com.ngogia.eshop.catalog.command.command.ChangeProductStatusCommand;
 import com.ngogia.eshop.catalog.command.command.CreateProductCommand;
 import com.ngogia.eshop.catalog.command.command.UpdateProductCommand;
+import com.ngogia.eshop.catalog.command.command.SetProductMediaCommand;
 import com.ngogia.eshop.catalog.command.event.ProductCreatedEvent;
 import com.ngogia.eshop.catalog.command.event.ProductStatusChangedEvent;
 import com.ngogia.eshop.catalog.command.event.ProductUpdatedEvent;
+import com.ngogia.eshop.catalog.command.event.ProductMediaSetEvent;
+import com.ngogia.eshop.catalog.command.model.ProductMedia;
 import com.ngogia.eshop.catalog.command.model.ProductSku;
 import com.ngogia.eshop.catalog.shared.model.ProductStatus;
 import org.axonframework.commandhandling.CommandHandler;
@@ -37,6 +40,7 @@ public class ProductAggregate {
     private Map<String, String> attributes;
     private ProductStatus status;
     private List<ProductSku> skus;
+    private List<ProductMedia> media;
 
     protected ProductAggregate() {
         // Required by Axon when an aggregate is rehydrated from its events.
@@ -70,6 +74,7 @@ public class ProductAggregate {
         assertMutable();
         validateIdentity(command.productId(), command.occurredAt());
         validateProduct(command.name(), command.description(), command.brandId(), command.categoryId(), command.skus());
+        assertExistingSkuCodesUnchanged(command.skus());
 
         AggregateLifecycle.apply(new ProductUpdatedEvent(
                 command.productId(),
@@ -106,6 +111,30 @@ public class ProductAggregate {
         ));
     }
 
+    @CommandHandler
+    public void handle(SetProductMediaCommand command) {
+        assertMutable();
+        validateIdentity(command.productId(), command.occurredAt());
+        if (command.media().size() > 10) {
+            throw new IllegalArgumentException("Product cannot contain more than 10 media items");
+        }
+        String requiredPrefix = "catalog/products/" + productId + "/";
+        HashSet<String> keys = new HashSet<>();
+        HashSet<Integer> orders = new HashSet<>();
+        for (ProductMedia item : command.media()) {
+            Objects.requireNonNull(item, "Product media item is required");
+            if (!item.objectKey().startsWith(requiredPrefix)) {
+                throw new IllegalArgumentException("Media object key does not belong to product");
+            }
+            if (!keys.add(item.objectKey()) || !orders.add(item.sortOrder())) {
+                throw new IllegalArgumentException("Media object keys and sort orders must be unique");
+            }
+        }
+        AggregateLifecycle.apply(new ProductMediaSetEvent(
+                productId, command.media(), command.occurredAt()
+        ));
+    }
+
     @EventSourcingHandler
     public void on(ProductCreatedEvent event) {
         productId = event.productId();
@@ -117,6 +146,7 @@ public class ProductAggregate {
         attributes = event.attributes();
         status = event.status();
         skus = event.skus();
+        media = List.of();
     }
 
     @EventSourcingHandler
@@ -134,9 +164,25 @@ public class ProductAggregate {
         status = event.status();
     }
 
+    @EventSourcingHandler
+    public void on(ProductMediaSetEvent event) {
+        media = event.media();
+    }
+
     private void assertMutable() {
         if (status == ProductStatus.ARCHIVED) {
             throw new IllegalStateException("Archived product cannot be updated");
+        }
+    }
+
+    private void assertExistingSkuCodesUnchanged(List<ProductSku> updatedSkus) {
+        Map<UUID, String> existingCodes = skus.stream()
+                .collect(java.util.stream.Collectors.toMap(ProductSku::skuId, ProductSku::code));
+        for (ProductSku updated : updatedSkus) {
+            String existingCode = existingCodes.get(updated.skuId());
+            if (existingCode != null && !existingCode.equals(updated.code())) {
+                throw new IllegalStateException("SKU code is immutable once created: " + existingCode);
+            }
         }
     }
 

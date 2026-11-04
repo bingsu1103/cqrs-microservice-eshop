@@ -17,6 +17,8 @@ public class CatalogUniqueKey {
 
     public static final String SLUG = "SLUG";
     public static final String SKU = "SKU";
+    public static final String BRAND_SLUG = "BRAND_SLUG";
+    public static final String CATEGORY_SLUG = "CATEGORY_SLUG";
 
     @Id
     @Column(name = "unique_key", length = 350, nullable = false)
@@ -48,6 +50,10 @@ public class CatalogUniqueKey {
 
     public static CatalogUniqueKey sku(String value, UUID productId) {
         return new CatalogUniqueKey(SKU, value, productId);
+    }
+
+    public static CatalogUniqueKey taxonomySlug(String value, UUID taxonomyId, boolean brand) {
+        return new CatalogUniqueKey(brand ? BRAND_SLUG : CATEGORY_SLUG, value, taxonomyId);
     }
 
     public String uniqueKey() {

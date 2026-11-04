@@ -6,6 +6,7 @@ spring:
     username: ${CATALOG_DB_USERNAME:catalog}
     password: ${CATALOG_DB_PASSWORD:catalog-local-only}
   jpa:
+    database-platform: com.ngogia.eshop.catalog.config.PostgreSqlByteaDialect
     open-in-view: false
     hibernate:
       ddl-auto: validate
@@ -20,10 +21,13 @@ spring:
       repositories:
         enabled: false
     mongodb:
-      uri: ${CATALOG_MONGODB_URI:mongodb://localhost:27017/catalog_read}
       auto-index-creation: true
       repositories:
         enabled: false
+  mongodb:
+    uri: ${CATALOG_MONGODB_URI:mongodb://localhost:27017/catalog_read}
+    representation:
+      uuid: standard
   security:
     oauth2:
       resourceserver:
@@ -34,6 +38,8 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         enable.idempotence: true
 
@@ -60,6 +66,13 @@ eshop:
       enabled: ${CATALOG_OUTBOX_RELAY_ENABLED:false}
       fixed-delay: ${CATALOG_OUTBOX_FIXED_DELAY:1000}
       topic: ${CATALOG_EVENTS_TOPIC:catalog.events.v1}
+  media:
+    bucket: ${CATALOG_MEDIA_BUCKET:eshop-catalog-local}
+    region: ${CATALOG_MEDIA_REGION:us-east-1}
+    endpoint: ${CATALOG_MEDIA_ENDPOINT:http://localhost:9000}
+    path-style: ${CATALOG_MEDIA_PATH_STYLE:true}
+    access-key: ${CATALOG_MEDIA_ACCESS_KEY:minioadmin}
+    secret-key: ${CATALOG_MEDIA_SECRET_KEY:minioadmin}
 
 axon:
   axonserver:
@@ -73,7 +86,12 @@ axon:
       catalog-command-side:
         mode: subscribing
       catalog-product-projection:
-        mode: pooled-streaming
+        mode: pooled
+        source: eventStore
+        initial-segment-count: 1
+        batch-size: 50
+      catalog-taxonomy-projection:
+        mode: pooled
         source: eventStore
         initial-segment-count: 1
         batch-size: 50

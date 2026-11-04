@@ -3,17 +3,22 @@ package com.ngogia.eshop.catalog.query.projection;
 import com.ngogia.eshop.catalog.command.event.ProductCreatedEvent;
 import com.ngogia.eshop.catalog.command.event.ProductStatusChangedEvent;
 import com.ngogia.eshop.catalog.command.event.ProductUpdatedEvent;
+import com.ngogia.eshop.catalog.command.event.ProductMediaSetEvent;
+import com.ngogia.eshop.catalog.command.model.ProductMedia;
 import com.ngogia.eshop.catalog.command.model.ProductSku;
 import com.ngogia.eshop.catalog.query.data.ProductView;
 import com.ngogia.eshop.catalog.query.data.ProductViewRepository;
 import com.ngogia.eshop.catalog.query.queries.GetProductByIdQuery;
 import com.ngogia.eshop.catalog.query.queries.ListProductsQuery;
+import com.ngogia.eshop.catalog.query.model.ProductSort;
+import com.ngogia.eshop.catalog.query.data.ProductSearchCriteria;
 import com.ngogia.eshop.catalog.shared.model.ProductStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 
 import java.time.Instant;
 import java.util.List;
@@ -99,17 +104,32 @@ class ProductProjectionTest {
     }
 
     @Test
-    void answersQueriesFromMongoReadModel() {
-        when(repository.findById(PRODUCT_ID)).thenReturn(Optional.of(view(ProductStatus.ACTIVE, 1L)));
-        when(repository.findAllByStatusOrderByUpdatedAtDesc(ProductStatus.ACTIVE))
-                .thenReturn(List.of(view(ProductStatus.ACTIVE, 1L)));
+    void projectsProductMedia() {
+        when(repository.findById(PRODUCT_ID)).thenReturn(Optional.of(view(ProductStatus.DRAFT, 0L)));
+        ProductMedia media = new ProductMedia(
+                "catalog/products/" + PRODUCT_ID + "/front.webp", "Keyboard front", 0
+        );
 
-        assertThat(projection.handle(new GetProductByIdQuery(PRODUCT_ID)))
+        projection.on(new ProductMediaSetEvent(PRODUCT_ID, List.of(media), TIME.plusSeconds(10)), 1L);
+
+        verify(repository).save(any(ProductView.class));
+    }
+
+    @Test
+    void answersQueriesFromMongoReadModel() {
+        when(repository.findByProductIdAndStatus(PRODUCT_ID, ProductStatus.ACTIVE))
+                .thenReturn(Optional.of(view(ProductStatus.ACTIVE, 1L)));
+        when(repository.search(any(ProductSearchCriteria.class)))
+                .thenReturn(new PageImpl<>(List.of(view(ProductStatus.ACTIVE, 1L))));
+
+        assertThat(projection.handle(new GetProductByIdQuery(PRODUCT_ID, ProductStatus.ACTIVE)))
                 .isPresent()
                 .get()
                 .extracting(response -> response.productId())
                 .isEqualTo(PRODUCT_ID);
-        assertThat(projection.handle(new ListProductsQuery(ProductStatus.ACTIVE))).hasSize(1);
+        assertThat(projection.handle(new ListProductsQuery(
+                ProductStatus.ACTIVE, null, null, null, null, null, 0, 20, ProductSort.UPDATED_DESC
+        )).items()).hasSize(1);
     }
 
     private ProductCreatedEvent createdEvent() {
@@ -125,7 +145,7 @@ class ProductProjectionTest {
                 Map.of(), status,
                 List.of(new ProductView.SkuView(
                         sku().skuId(), sku().code(), sku().optionValues(), sku().priceAmount(), sku().currency()
-                )), version, TIME, TIME
+                )), List.of(), 1_000_000, 1_000_000, version, TIME, TIME
         );
     }
 

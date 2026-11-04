@@ -7,7 +7,7 @@ import java.util.UUID;
 public record CatalogIntegrationEventV1(
         UUID eventId,
         String eventType,
-        UUID productId,
+        UUID aggregateId,
         Instant occurredAt,
         Map<String, Object> data
 ) {

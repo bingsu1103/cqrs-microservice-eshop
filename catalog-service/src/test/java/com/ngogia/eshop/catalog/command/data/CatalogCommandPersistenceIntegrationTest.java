@@ -5,7 +5,10 @@ import com.ngogia.eshop.catalog.command.command.ChangeProductStatusCommand;
 import com.ngogia.eshop.catalog.command.command.UpdateProductCommand;
 import com.ngogia.eshop.catalog.command.model.ProductSku;
 import com.ngogia.eshop.catalog.query.data.ProductViewRepository;
+import com.ngogia.eshop.catalog.query.data.ProductView;
+import com.ngogia.eshop.catalog.query.data.TaxonomyViewRepository;
 import com.ngogia.eshop.catalog.shared.model.ProductStatus;
+import com.ngogia.eshop.catalog.shared.model.TaxonomyType;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,23 +21,30 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:catalogcommands;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=none",
+        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.flyway.enabled=true",
         "spring.data.mongodb.auto-index-creation=false",
         "axon.eventhandling.processors.catalog-product-projection.mode=subscribing",
+        "axon.eventhandling.processors.catalog-taxonomy-projection.mode=subscribing",
         "eshop.outbox.relay.enabled=false"
 })
 class CatalogCommandPersistenceIntegrationTest {
 
     private static final Instant NOW = Instant.parse("2026-11-04T08:00:00Z");
+    private static final UUID BRAND_ID = UUID.fromString("10000000-0000-0000-0000-000000000001");
+    private static final UUID CATEGORY_ID = UUID.fromString("20000000-0000-0000-0000-000000000001");
 
     @Autowired
     private CommandGateway commandGateway;
@@ -46,17 +56,39 @@ class CatalogCommandPersistenceIntegrationTest {
     private CatalogOutboxRepository outboxRepository;
 
     @Autowired
+    private CatalogTaxonomyStateRepository taxonomyStateRepository;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @MockitoBean
     private ProductViewRepository productViewRepository;
 
+    @MockitoBean
+    private TaxonomyViewRepository taxonomyViewRepository;
+
+    private final AtomicReference<ProductView> productView = new AtomicReference<>();
+
     @BeforeEach
     void cleanCommandData() {
         outboxRepository.deleteAllInBatch();
         uniqueKeyRepository.deleteAllInBatch();
+        taxonomyStateRepository.deleteAllInBatch();
+        taxonomyStateRepository.saveAllAndFlush(List.of(
+                new CatalogTaxonomyState(BRAND_ID, TaxonomyType.BRAND, ProductStatus.ACTIVE),
+                new CatalogTaxonomyState(CATEGORY_ID, TaxonomyType.CATEGORY, ProductStatus.ACTIVE)
+        ));
         jdbcTemplate.update("delete from snapshot_event_entry");
         jdbcTemplate.update("delete from domain_event_entry");
+        productView.set(null);
+        when(productViewRepository.existsById(any())).thenAnswer(invocation -> productView.get() != null);
+        when(productViewRepository.save(any())).thenAnswer(invocation -> {
+            ProductView saved = invocation.getArgument(0);
+            productView.set(saved);
+            return saved;
+        });
+        when(productViewRepository.findById(any())).thenAnswer(invocation ->
+                java.util.Optional.ofNullable(productView.get()));
     }
 
     @Test
@@ -101,8 +133,8 @@ class CatalogCommandPersistenceIntegrationTest {
                 productId,
                 "Keychron K2 Pro",
                 "Updated keyboard",
-                UUID.randomUUID(),
-                UUID.randomUUID(),
+                BRAND_ID,
+                CATEGORY_ID,
                 Map.of("layout", "75%"),
                 List.of(sku("KEYBOARD-K2-PRO")),
                 NOW.plusSeconds(60)
@@ -124,6 +156,22 @@ class CatalogCommandPersistenceIntegrationTest {
         assertThat(eventCount(productId)).isEqualTo(3);
     }
 
+    @Test
+    void rejectsProductWhenReferencedTaxonomyIsNotActiveWithoutWritingAnything() {
+        taxonomyStateRepository.saveAndFlush(new CatalogTaxonomyState(
+                CATEGORY_ID, TaxonomyType.CATEGORY, ProductStatus.DRAFT
+        ));
+        UUID rejectedProduct = UUID.randomUUID();
+
+        assertThatThrownBy(() -> commandGateway.sendAndWait(
+                create(rejectedProduct, "inactive-category-product", "SKU-INACTIVE-CATEGORY")
+        )).hasMessageContaining("CATEGORY must be ACTIVE");
+
+        assertThat(eventCount(rejectedProduct)).isZero();
+        assertThat(outboxRepository.count()).isZero();
+        assertThat(uniqueKeyRepository.findById("SLUG:inactive-category-product")).isEmpty();
+    }
+
     private long eventCount(UUID productId) {
         Long count = jdbcTemplate.queryForObject(
                 "select count(*) from domain_event_entry where aggregate_identifier = ?",
@@ -139,8 +187,8 @@ class CatalogCommandPersistenceIntegrationTest {
                 "Product " + skuCode,
                 slug,
                 "Technology product",
-                UUID.randomUUID(),
-                UUID.randomUUID(),
+                BRAND_ID,
+                CATEGORY_ID,
                 Map.of("color", "black"),
                 List.of(sku(skuCode)),
                 NOW

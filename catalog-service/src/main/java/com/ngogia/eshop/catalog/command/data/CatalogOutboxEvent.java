@@ -71,9 +71,21 @@ public class CatalogOutboxEvent {
             String payload,
             Instant occurredAt
     ) {
+        this(eventId, aggregateId, "Product", eventType, topic, payload, occurredAt);
+    }
+
+    public CatalogOutboxEvent(
+            UUID eventId,
+            UUID aggregateId,
+            String aggregateType,
+            String eventType,
+            String topic,
+            String payload,
+            Instant occurredAt
+    ) {
         this.eventId = Objects.requireNonNull(eventId, "Event id is required");
         this.aggregateId = Objects.requireNonNull(aggregateId, "Aggregate id is required");
-        this.aggregateType = "Product";
+        this.aggregateType = Objects.requireNonNull(aggregateType, "Aggregate type is required");
         this.eventType = Objects.requireNonNull(eventType, "Event type is required");
         this.topic = Objects.requireNonNull(topic, "Topic is required");
         this.payload = Objects.requireNonNull(payload, "Payload is required");

@@ -3,9 +3,12 @@ package com.ngogia.eshop.catalog.command.aggregate;
 import com.ngogia.eshop.catalog.command.command.ChangeProductStatusCommand;
 import com.ngogia.eshop.catalog.command.command.CreateProductCommand;
 import com.ngogia.eshop.catalog.command.command.UpdateProductCommand;
+import com.ngogia.eshop.catalog.command.command.SetProductMediaCommand;
 import com.ngogia.eshop.catalog.command.event.ProductCreatedEvent;
 import com.ngogia.eshop.catalog.command.event.ProductStatusChangedEvent;
 import com.ngogia.eshop.catalog.command.event.ProductUpdatedEvent;
+import com.ngogia.eshop.catalog.command.event.ProductMediaSetEvent;
+import com.ngogia.eshop.catalog.command.model.ProductMedia;
 import com.ngogia.eshop.catalog.command.model.ProductSku;
 import com.ngogia.eshop.catalog.shared.model.ProductStatus;
 import org.axonframework.test.aggregate.AggregateTestFixture;
@@ -56,6 +59,21 @@ class ProductAggregateTest {
                         PRODUCT_ID, "Keyboard X2", "Updated", BRAND_ID, CATEGORY_ID,
                         Map.of("layout", "75%"), List.of(updatedSku), UPDATED_AT
                 ));
+    }
+
+    @Test
+    void rejectsChangingCodeOfExistingSku() {
+        ProductSku renamedSku = new ProductSku(
+                SKU_ID, "KB-X-RENAMED", Map.of("switch", "brown"), 1_990_000, "VND"
+        );
+
+        fixture.given(createdEvent())
+                .when(new UpdateProductCommand(
+                        PRODUCT_ID, "Keyboard X", "", BRAND_ID, CATEGORY_ID,
+                        Map.of(), List.of(renamedSku), UPDATED_AT
+                ))
+                .expectException(IllegalStateException.class)
+                .expectExceptionMessage("SKU code is immutable once created: KB-X");
     }
 
     @Test
@@ -142,6 +160,22 @@ class ProductAggregateTest {
                 .when(new ChangeProductStatusCommand(PRODUCT_ID, ProductStatus.ACTIVE, UPDATED_AT))
                 .expectException(IllegalStateException.class)
                 .expectExceptionMessage("Archived product cannot change status");
+    }
+
+    @Test
+    void setsOwnedMediaAndRejectsForeignObjectKey() {
+        ProductMedia media = new ProductMedia(
+                "catalog/products/" + PRODUCT_ID + "/front.webp", "Keyboard front", 0
+        );
+        fixture.given(createdEvent())
+                .when(new SetProductMediaCommand(PRODUCT_ID, List.of(media), UPDATED_AT))
+                .expectEvents(new ProductMediaSetEvent(PRODUCT_ID, List.of(media), UPDATED_AT));
+
+        fixture.given(createdEvent())
+                .when(new SetProductMediaCommand(PRODUCT_ID, List.of(
+                        new ProductMedia("catalog/products/other/front.webp", "Foreign", 0)
+                ), UPDATED_AT))
+                .expectExceptionMessage("Media object key does not belong to product");
     }
 
     private CreateProductCommand createCommand() {
