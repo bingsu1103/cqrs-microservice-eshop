@@ -38,6 +38,26 @@ class KeycloakRoleConverterTest {
         assertThat(authentication.getAuthorities()).isEmpty();
     }
 
+    @Test
+    void ignoresNonStringRolesAndBlankUsername() {
+        Jwt jwt = jwt(Map.of(
+                "sub", "user-1",
+                "preferred_username", " ",
+                "realm_access", Map.of("roles", List.of("customer", 42))));
+        var authentication = converter.convert(jwt).block();
+        assertThat(authentication).isNotNull();
+        assertThat(authentication.getName()).isEqualTo("user-1");
+        assertThat(authentication.getAuthorities()).extracting("authority").containsExactly("ROLE_CUSTOMER");
+    }
+
+    @Test
+    void handlesRealmMapWithoutRoles() {
+        var authentication = converter.convert(jwt(Map.of(
+                "sub", "user-1", "realm_access", Map.of("other", "value")))).block();
+        assertThat(authentication).isNotNull();
+        assertThat(authentication.getAuthorities()).isEmpty();
+    }
+
     private Jwt jwt(Map<String, Object> claims) {
         Instant now = Instant.now();
         return new Jwt("token", now, now.plusSeconds(60), Map.of("alg", "none"), claims);

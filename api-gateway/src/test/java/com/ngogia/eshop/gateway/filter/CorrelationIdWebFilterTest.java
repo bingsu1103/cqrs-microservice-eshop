@@ -50,7 +50,9 @@ class CorrelationIdWebFilterTest {
 
     @Test
     void rejectsNonCanonicalAndAcceptsUppercaseUuid() {
+        assertThat(CorrelationIdWebFilter.normalize(null)).isNull();
         assertThat(CorrelationIdWebFilter.normalize("1-1-1-1-1")).isNull();
+        assertThat(CorrelationIdWebFilter.normalize("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")).isNull();
         assertThat(CorrelationIdWebFilter.normalize("00000000-0000-0000-0000-00000000000A"))
                 .isEqualTo("00000000-0000-0000-0000-00000000000a");
     }

@@ -25,4 +25,23 @@ class SecurityProblemWriterTest {
                 .contains("00000000-0000-0000-0000-000000000001")
                 .contains("/api/v1/orders");
     }
+
+    @Test
+    void omitsCorrelationIdWhenFilterHasNotProvidedOne() {
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/missing"));
+        new SecurityProblemWriter(new ObjectMapper())
+                .write(exchange, HttpStatus.FORBIDDEN, "Insufficient permission").block();
+        assertThat(exchange.getResponse().getBodyAsString().block())
+                .contains("\"status\":403")
+                .doesNotContain("correlationId");
+    }
+
+    @Test
+    void doesNotRewriteCommittedResponses() {
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/committed"));
+        exchange.getResponse().setComplete().block();
+        new SecurityProblemWriter(new ObjectMapper())
+                .write(exchange, HttpStatus.UNAUTHORIZED, "Authentication required").block();
+        assertThat(exchange.getResponse().getStatusCode()).isNull();
+    }
 }

@@ -26,6 +26,7 @@ class GatewayAudienceValidatorTest {
     @Test
     void rejectsBlankConfiguration() {
         assertThatIllegalArgumentException().isThrownBy(() -> new GatewayAudienceValidator(" "));
+        assertThatIllegalArgumentException().isThrownBy(() -> new GatewayAudienceValidator(null));
     }
 
     private Jwt jwt(List<String> audiences) {

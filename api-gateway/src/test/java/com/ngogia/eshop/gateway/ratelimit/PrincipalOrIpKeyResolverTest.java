@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.server.context.SecurityContextServerWebExchange;
 import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 import java.net.InetSocketAddress;
 import java.time.Instant;
@@ -38,8 +39,22 @@ class PrincipalOrIpKeyResolverTest {
     }
 
     @Test
+    void supportsNonJwtAuthenticatedPrincipals() {
+        var authentication = UsernamePasswordAuthenticationToken.authenticated(
+                "service-client", "ignored", java.util.List.of());
+        var exchange = new SecurityContextServerWebExchange(
+                MockServerWebExchange.from(MockServerHttpRequest.get("/")),
+                reactor.core.publisher.Mono.just(new SecurityContextImpl(authentication)));
+        assertThat(resolver.resolve(exchange).block()).isEqualTo("principal:service-client");
+    }
+
+    @Test
     void providesNonEmptyFailClosedKeyWhenRemoteAddressIsUnavailable() {
         var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/"));
         assertThat(resolver.resolve(exchange).block()).isEqualTo("ip:unknown");
+
+        var unresolved = MockServerWebExchange.from(MockServerHttpRequest.get("/")
+                .remoteAddress(InetSocketAddress.createUnresolved("unknown.invalid", 1234)));
+        assertThat(resolver.resolve(unresolved).block()).isEqualTo("ip:unknown");
     }
 }
