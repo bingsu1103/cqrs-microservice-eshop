@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./styles.css";
+import { AuthControls } from "@/components/auth-controls";
 
 export const metadata: Metadata = {
   title: "Technology Eshop",
@@ -14,7 +15,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <header className="site-header">
           <Link className="brand" href="/">Technology Eshop</Link>
           <nav aria-label="Điều hướng chính">
-            <a href="/api/auth/login?returnTo=/">Đăng nhập</a>
+            <AuthControls />
           </nav>
         </header>
         <main>{children}</main>

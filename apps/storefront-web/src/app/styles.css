@@ -13,6 +13,9 @@ a { color: inherit; }
 .site-header { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 5vw; border-bottom: 1px solid #292f38; }
 .brand { font-weight: 700; text-decoration: none; }
 .site-header nav a { color: var(--accent); }
+.auth-controls { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); }
+.auth-controls button { border: 1px solid #3a424d; border-radius: 0.4rem; padding: 0.45rem 0.7rem; background: var(--surface); color: var(--foreground); }
+.auth-status { color: var(--muted); }
 main { min-height: calc(100vh - 72px); }
 .hero { max-width: 850px; padding: 14vh 5vw; }
 .hero h1 { max-width: 760px; margin: 0.5rem 0 1rem; font-size: clamp(2.5rem, 7vw, 5.5rem); line-height: 0.98; letter-spacing: -0.05em; }
