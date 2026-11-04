@@ -178,11 +178,15 @@ key dùng `sub` vì username có thể thay đổi.
 | `/actuator/prometheus` | public trong network nội bộ, hạ tầng sẽ giới hạn ingress |
 | `OPTIONS /**` | permit để CORS preflight hoạt động |
 | `GET/HEAD /api/v1/catalog/**` | public catalog read |
-| `/api/v1/admin/**` | `CATALOG_MANAGER` hoặc `ESHOP_ADMIN` hiện tại |
+| `GET /api/v1/inventory/skus/*/availability` | public availability read |
+| `/api/v1/inventory/reservations/**` | `ORDER_MANAGER` hoặc `ESHOP_ADMIN` |
+| `/api/v1/admin/inventory/**` | `INVENTORY_MANAGER` hoặc `ESHOP_ADMIN` |
+| Catalog admin paths | `CATALOG_MANAGER` hoặc `ESHOP_ADMIN` |
+| Admin path khác | chỉ `ESHOP_ADMIN` |
 | route khác | authenticated |
 
-Khi Inventory được nối route, `/api/v1/admin/inventory/**` cần policy
-`INVENTORY_MANAGER` hoặc `ESHOP_ADMIN`; service vẫn kiểm tra lại.
+Các admin path chưa được khai báo cụ thể chỉ cho `ESHOP_ADMIN`, tránh việc một
+route admin mới vô tình chỉ yêu cầu user đã đăng nhập.
 
 CSRF bị disable tại Gateway vì Gateway là stateless Resource Server nhận Bearer
 token, không xác thực bằng browser cookie. CSRF đã được xử lý tại BFF trước khi
@@ -251,13 +255,18 @@ khi downstream service bị gọi.
 
 ## 12. Route và traffic policy
 
-Route `catalog-service` hiện match:
+Route `catalog-service` match:
 
 - `/api/v1/catalog/**`;
 - `/api/v1/admin/products/**`;
 - `/api/v1/admin/brands/**`;
 - `/api/v1/admin/categories/**`;
 - `/api/v1/admin/catalog/**`.
+
+Route `inventory-service` match:
+
+- `/api/v1/inventory/**`;
+- `/api/v1/admin/inventory/**`.
 
 Gateway giữ nguyên path vì Catalog Controller đã dùng cùng public contract.
 
