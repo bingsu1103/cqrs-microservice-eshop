@@ -51,6 +51,7 @@ eshop:
     expiry-fixed-delay: ${INVENTORY_EXPIRY_FIXED_DELAY:60000}
   security:
     allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
+    required-audience: ${INVENTORY_REQUIRED_AUDIENCE:api-gateway}
   outbox:
     relay:
       enabled: ${INVENTORY_OUTBOX_RELAY_ENABLED:false}

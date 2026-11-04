@@ -27,6 +27,17 @@ class InventorySecurityComponentsTest {
     }
 
     @Test
+    void requiresConfiguredAudience() {
+        var validator = new InventoryAudienceValidator("api-gateway");
+        assertThat(validator.validate(jwt(Map.of("sub", "subject-1", "aud", List.of("api-gateway"))))
+                .hasErrors()).isFalse();
+        assertThat(validator.validate(jwt(Map.of("sub", "subject-1", "aud", List.of("other"))))
+                .hasErrors()).isTrue();
+        org.assertj.core.api.Assertions.assertThatIllegalArgumentException()
+                .isThrownBy(() -> new InventoryAudienceValidator(" "));
+    }
+
+    @Test
     void writesSecurityProblemWithOptionalCorrelationId() throws Exception {
         var writer = new InventorySecurityErrorWriter(new ObjectMapper());
         var request = new MockHttpServletRequest("POST", "/api/v1/admin/inventory/adjustments");
