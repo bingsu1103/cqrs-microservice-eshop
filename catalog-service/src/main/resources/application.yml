@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: catalog-service
+  datasource:
+    url: ${CATALOG_DB_URL:jdbc:postgresql://localhost:5432/catalog}
+    username: ${CATALOG_DB_USERNAME:catalog}
+    password: ${CATALOG_DB_PASSWORD:catalog-local-only}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  data:
+    jpa:
+      repositories:
+        enabled: false
+    mongodb:
+      uri: ${CATALOG_MONGODB_URI:mongodb://localhost:27017/catalog_read}
+      auto-index-creation: true
+      repositories:
+        enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+eshop:
+  security:
+    allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
+  outbox:
+    relay:
+      enabled: ${CATALOG_OUTBOX_RELAY_ENABLED:false}
+      fixed-delay: ${CATALOG_OUTBOX_FIXED_DELAY:1000}
+      topic: ${CATALOG_EVENTS_TOPIC:catalog.events.v1}
+
+axon:
+  axonserver:
+    enabled: false
+  serializer:
+    general: jackson3
+    events: jackson3
+    messages: jackson3
+  eventhandling:
+    processors:
+      catalog-command-side:
+        mode: subscribing
+      catalog-product-projection:
+        mode: pooled-streaming
+        source: eventStore
+        initial-segment-count: 1
+        batch-size: 50
