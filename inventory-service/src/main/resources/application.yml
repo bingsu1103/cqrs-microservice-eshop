@@ -48,6 +48,7 @@ management:
 eshop:
   inventory:
     reservation-ttl: ${INVENTORY_RESERVATION_TTL:PT15M}
+    expiry-fixed-delay: ${INVENTORY_EXPIRY_FIXED_DELAY:60000}
   security:
     allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
   outbox:

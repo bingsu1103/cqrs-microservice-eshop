@@ -47,14 +47,17 @@ CREATE TABLE inventory_outbox (
     aggregate_id UUID NOT NULL,
     event_type VARCHAR(100) NOT NULL,
     event_version INTEGER NOT NULL,
+    topic VARCHAR(160) NOT NULL,
     correlation_id UUID NOT NULL,
     payload TEXT NOT NULL,
-    status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING', 'PUBLISHED', 'FAILED')),
+    status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING', 'PUBLISHED', 'DEAD')),
     occurred_at TIMESTAMPTZ NOT NULL,
+    available_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
     published_at TIMESTAMPTZ NULL,
     attempts INTEGER NOT NULL DEFAULT 0,
     last_error VARCHAR(1000) NULL
 );
 
 CREATE INDEX idx_inventory_outbox_pending
-    ON inventory_outbox (status, occurred_at);
+    ON inventory_outbox (status, available_at, created_at);
