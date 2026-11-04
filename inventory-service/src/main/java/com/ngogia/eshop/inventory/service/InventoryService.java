@@ -8,6 +8,7 @@ import com.ngogia.eshop.inventory.domain.StockReservation;
 import com.ngogia.eshop.inventory.dto.InventoryResponse;
 import com.ngogia.eshop.inventory.dto.ReservationResponse;
 import com.ngogia.eshop.inventory.dto.StockAdjustmentResponse;
+import com.ngogia.eshop.inventory.dto.StockLedgerResponse;
 import com.ngogia.eshop.inventory.event.InventoryIntegrationEventV1;
 import com.ngogia.eshop.inventory.repository.InventoryIdempotencyLock;
 import com.ngogia.eshop.inventory.repository.InventoryItemRepository;
@@ -16,12 +17,14 @@ import com.ngogia.eshop.inventory.repository.StockReservationRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class InventoryService {
@@ -54,6 +57,14 @@ public class InventoryService {
     public InventoryResponse availability(UUID skuId) {
         return inventoryItems.findById(skuId).map(this::inventoryResponse)
                 .orElseThrow(() -> new InventoryNotFound(skuId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<StockLedgerResponse> ledger(UUID skuId, int size) {
+        if (size < 1 || size > 100) throw new IllegalArgumentException("Ledger size must be between 1 and 100");
+        return ledger.findBySkuIdOrderByOccurredAtDesc(skuId, PageRequest.of(0, size)).stream()
+                .map(this::ledgerResponse)
+                .toList();
     }
 
     @Transactional
@@ -182,6 +193,13 @@ public class InventoryService {
         return new StockAdjustmentResponse(entry.getId(), entry.getSkuId(), entry.getDeltaOnHand(),
                 entry.getOnHandAfter(), entry.getReservedAfter(),
                 entry.getOnHandAfter() - entry.getReservedAfter(),
+                entry.getCorrelationId(), entry.getOccurredAt());
+    }
+
+    private StockLedgerResponse ledgerResponse(StockLedgerEntry entry) {
+        return new StockLedgerResponse(entry.getId(), entry.getSkuId(), entry.getReservationId(),
+                entry.getOperation(), entry.getDeltaOnHand(), entry.getDeltaReserved(),
+                entry.getOnHandAfter(), entry.getReservedAfter(), entry.getReason(), entry.getActorId(),
                 entry.getCorrelationId(), entry.getOccurredAt());
     }
 

@@ -66,12 +66,14 @@ public class StockLedgerEntry {
 
     public UUID getId() { return id; }
     public UUID getSkuId() { return skuId; }
+    public UUID getReservationId() { return reservationId; }
     public LedgerOperation getOperation() { return operation; }
     public long getDeltaOnHand() { return deltaOnHand; }
     public long getDeltaReserved() { return deltaReserved; }
     public long getOnHandAfter() { return onHandAfter; }
     public long getReservedAfter() { return reservedAfter; }
     public String getReason() { return reason; }
+    public String getActorId() { return actorId; }
     public UUID getCorrelationId() { return correlationId; }
     public Instant getOccurredAt() { return occurredAt; }
 }

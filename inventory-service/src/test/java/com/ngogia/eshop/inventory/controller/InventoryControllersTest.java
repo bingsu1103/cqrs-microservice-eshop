@@ -56,6 +56,8 @@ class InventoryControllersTest {
         var actual = new InventoryAdminController(service).adjust(
                 request, "key-1", CORRELATION_ID.toString(), jwtAuthentication());
         assertThat(actual).isEqualTo(expected);
+        new InventoryAdminController(service).ledger(SKU_ID, 25);
+        verify(service).ledger(SKU_ID, 25);
     }
 
     @Test

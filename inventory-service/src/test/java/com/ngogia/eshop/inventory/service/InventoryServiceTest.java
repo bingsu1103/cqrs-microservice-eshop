@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import org.springframework.data.domain.PageImpl;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,6 +64,19 @@ class InventoryServiceTest {
         assertThat(response.onHand()).isEqualTo(10);
         assertThat(response.reserved()).isEqualTo(3);
         assertThat(response.available()).isEqualTo(7);
+    }
+
+    @Test
+    void returnsLedgerPageAndValidatesSize() {
+        StockLedgerEntry entry = new StockLedgerEntry(UUID.randomUUID(), SKU_ID, null,
+                LedgerOperation.ADJUST, 10, 0, 10, 0, "initial", "adjust-1",
+                "actor", CORRELATION_ID, NOW);
+        when(ledger.findBySkuIdOrderByOccurredAtDesc(org.mockito.ArgumentMatchers.eq(SKU_ID), any()))
+                .thenReturn(new PageImpl<>(java.util.List.of(entry)));
+        assertThat(service.ledger(SKU_ID, 50)).singleElement()
+                .satisfies(result -> assertThat(result.operation()).isEqualTo(LedgerOperation.ADJUST));
+        assertThatThrownBy(() -> service.ledger(SKU_ID, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.ledger(SKU_ID, 101)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
