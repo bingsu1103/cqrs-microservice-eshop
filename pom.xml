@@ -22,6 +22,7 @@
     <modules>
         <module>catalog-service</module>
         <module>api-gateway</module>
+        <module>inventory-service</module>
     </modules>
 
     <properties>
