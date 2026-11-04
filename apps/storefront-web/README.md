@@ -2,7 +2,7 @@
 
 Next.js App Router application that acts as the only browser-facing backend.
 Keycloak access, refresh and ID tokens are stored in Redis; the browser receives
-only an opaque session identifier in an HttpOnly cookie.
+only an HMAC-signed opaque session identifier in an HttpOnly cookie.
 
 ## Authentication flow
 
@@ -41,6 +41,7 @@ npm run web:verify
 - Authorization Code flow with mandatory S256 PKCE;
 - confidential Keycloak client;
 - server-side Redis sessions and one-time OAuth transactions;
+- HMAC-signed session and OAuth transaction cookies reject client-side tampering;
 - `HttpOnly`, `Secure` in production, `SameSite=Lax`, host-only cookie;
 - idle timeout 30 minutes and absolute timeout 8 hours by default;
 - CSRF token plus Origin and `Sec-Fetch-Site` validation for unsafe requests;

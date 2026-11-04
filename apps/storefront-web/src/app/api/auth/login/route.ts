@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { appConfig } from "@/lib/config";
 import { oauthCookieName, secureCookieOptions } from "@/lib/cookies";
 import { authorizationUrl, safeReturnTo } from "@/lib/oidc";
+import { signOpaqueValue } from "@/lib/random";
 import { oauthTransactionManager } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -12,6 +13,10 @@ export async function GET(request: NextRequest) {
     safeReturnTo(request.nextUrl.searchParams.get("returnTo")),
   );
   const response = NextResponse.redirect(authorizationUrl(transaction, config));
-  response.cookies.set(oauthCookieName(config.production), id, secureCookieOptions(config.production, 600));
+  response.cookies.set(
+    oauthCookieName(config.production),
+    signOpaqueValue(id, config.sessionSecret),
+    secureCookieOptions(config.production, 600),
+  );
   return response;
 }

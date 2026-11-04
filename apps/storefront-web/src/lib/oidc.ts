@@ -32,7 +32,7 @@ export function authorizationUrl(transaction: OAuthTransaction, config = appConf
     client_id: config.clientId,
     redirect_uri: `${config.appBaseUrl}/api/auth/callback`,
     response_type: "code",
-    scope: "openid profile email",
+    scope: "openid",
     state: transaction.state,
     nonce: transaction.nonce,
     code_challenge: sha256(transaction.codeVerifier),

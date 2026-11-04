@@ -3,10 +3,13 @@ import type { NextRequest, NextResponse } from "next/server";
 import { appConfig } from "./config";
 import { sessionCookieName, secureCookieOptions } from "./cookies";
 import { refreshSession } from "./oidc";
+import { signOpaqueValue, verifyOpaqueValue } from "./random";
 import { sessionManager, type ServerSession } from "./session";
 
 export async function readSession(request: NextRequest): Promise<ServerSession | null> {
-  const id = request.cookies.get(sessionCookieName(appConfig().production))?.value;
+  const config = appConfig();
+  const cookie = request.cookies.get(sessionCookieName(config.production))?.value;
+  const id = cookie ? verifyOpaqueValue(cookie, config.sessionSecret) : null;
   return id ? sessionManager().get(id) : null;
 }
 
@@ -32,7 +35,7 @@ export async function requireFreshSession(request: NextRequest): Promise<ServerS
 
 export function setSessionCookie(response: NextResponse, id: string): void {
   const config = appConfig();
-  response.cookies.set(sessionCookieName(config.production), id, secureCookieOptions(
+  response.cookies.set(sessionCookieName(config.production), signOpaqueValue(id, config.sessionSecret), secureCookieOptions(
     config.production, config.sessionAbsoluteSeconds,
   ));
 }
