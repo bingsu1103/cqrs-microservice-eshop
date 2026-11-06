@@ -22,7 +22,10 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
 import java.time.Clock;
 
 @Configuration
-@EnableJpaRepositories(basePackageClasses = OrderIdempotencyKeyRepository.class)
+@EnableJpaRepositories(basePackageClasses = {
+        OrderIdempotencyKeyRepository.class,
+        com.ngogia.eshop.order.saga.OrderWorkflowOutboxRepository.class
+})
 @EnableMongoRepositories(basePackageClasses = OrderViewRepository.class)
 public class OrderConfiguration {
     @Bean
