@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm_3_1.xsd"
+                 version="3.1">
+    <mapped-superclass class="org.axonframework.eventhandling.AbstractSequencedDomainEventEntry" access="FIELD" metadata-complete="false">
+        <attributes>
+            <id name="globalIndex">
+                <generated-value strategy="SEQUENCE" generator="domainEventSequence"/>
+                <sequence-generator name="domainEventSequence" sequence-name="domain_event_entry_seq" allocation-size="1"/>
+            </id>
+        </attributes>
+    </mapped-superclass>
+    <entity class="org.axonframework.eventsourcing.eventstore.jpa.DomainEventEntry">
+        <attribute-override name="payload"><column name="payload" column-definition="BYTEA"/></attribute-override>
+        <attribute-override name="metaData"><column name="meta_data" column-definition="BYTEA"/></attribute-override>
+    </entity>
+    <entity class="org.axonframework.eventsourcing.eventstore.jpa.SnapshotEventEntry">
+        <attribute-override name="payload"><column name="payload" column-definition="BYTEA"/></attribute-override>
+        <attribute-override name="metaData"><column name="meta_data" column-definition="BYTEA"/></attribute-override>
+    </entity>
+    <entity class="org.axonframework.eventhandling.tokenstore.jpa.TokenEntry">
+        <attribute-override name="token"><column name="token" column-definition="BYTEA"/></attribute-override>
+    </entity>
+    <entity class="org.axonframework.modelling.saga.repository.jpa.SagaEntry">
+        <attribute-override name="serializedSaga"><column name="serialized_saga" column-definition="BYTEA"/></attribute-override>
+    </entity>
+    <entity class="org.axonframework.modelling.saga.repository.jpa.AssociationValueEntry">
+        <attributes>
+            <id name="id">
+                <generated-value strategy="SEQUENCE" generator="associationValueSequence"/>
+                <sequence-generator name="associationValueSequence" sequence-name="association_value_entry_seq" allocation-size="1"/>
+            </id>
+        </attributes>
+    </entity>
+</entity-mappings>

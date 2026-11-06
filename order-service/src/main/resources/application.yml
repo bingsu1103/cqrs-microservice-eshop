@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: ${ORDER_DB_URL:jdbc:postgresql://localhost:5434/orders}
+    username: ${ORDER_DB_USERNAME:orders}
+    password: ${ORDER_DB_PASSWORD:orders-local-only}
+  jpa:
+    database-platform: com.ngogia.eshop.order.config.PostgreSqlByteaDialect
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway.enabled: true
+  data:
+    jpa.repositories.enabled: false
+    mongodb:
+      auto-index-creation: true
+      repositories.enabled: false
+  mongodb:
+    uri: ${ORDER_MONGODB_URI:mongodb://localhost:27017/order_read}
+    representation.uuid: standard
+  security:
+    oauth2.resourceserver.jwt:
+      issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
+      jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
+  kafka.bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+server:
+  port: ${SERVER_PORT:8085}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+
+eshop:
+  security:
+    allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
+    required-audience: ${ORDER_REQUIRED_AUDIENCE:api-gateway}
+  checkout:
+    shipping-fee: ${ORDER_SHIPPING_FEE:30000}
+  clients:
+    cart-url: ${CART_SERVICE_URI:http://localhost:8084}
+
+axon:
+  axonserver.enabled: false
+  serializer:
+    general: jackson3
+    events: jackson3
+    messages: jackson3
+  eventhandling.processors.order-projection:
+    mode: pooled
+    source: eventStore
+    initial-segment-count: 1
+    batch-size: 50
