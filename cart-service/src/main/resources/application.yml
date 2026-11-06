@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: cart-service
+  data:
+    redis:
+      url: ${CART_REDIS_URL:redis://localhost:6379}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
+
+server:
+  port: ${SERVER_PORT:8084}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+eshop:
+  cart:
+    ttl: ${CART_TTL:P30D}
+    max-distinct-items: ${CART_MAX_DISTINCT_ITEMS:50}
+    max-quantity-per-item: ${CART_MAX_QUANTITY_PER_ITEM:99}
+    mutation-retries: ${CART_MUTATION_RETRIES:10}
+  clients:
+    catalog-url: ${CATALOG_SERVICE_URI:http://localhost:8082}
+    inventory-url: ${INVENTORY_SERVICE_URI:http://localhost:8083}
+    connect-timeout: ${DOWNSTREAM_CONNECT_TIMEOUT:2s}
+    read-timeout: ${DOWNSTREAM_READ_TIMEOUT:5s}
+  security:
+    allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
+    required-audience: ${CART_REQUIRED_AUDIENCE:api-gateway}
