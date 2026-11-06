@@ -17,6 +17,7 @@ each downstream service as defense in depth.
 | `GET /api/v1/inventory/skus/{skuId}/availability` | Inventory Service | Public |
 | `/api/v1/inventory/reservations/**` | Inventory Service | `order-manager` or `eshop-admin` |
 | `/api/v1/admin/inventory/**` | Inventory Service | `inventory-manager` or `eshop-admin` |
+| `/api/v1/cart`, `/api/v1/cart/**` | Cart Service | Authenticated user |
 
 Authenticated tokens must have the configured issuer, valid signature and the
 `api-gateway` audience. The same bearer token is forwarded so each service can
@@ -36,6 +37,8 @@ forwarded to the downstream service.
 - Keycloak issuer at `http://localhost:8081/realms/eshop-dev`;
 - Redis at `redis://localhost:6379`;
 - Catalog Service at `http://localhost:8082`.
+- Inventory Service at `http://localhost:8083`.
+- Cart Service at `http://localhost:8084`.
 
 ```bash
 mvn -pl api-gateway -am verify
@@ -49,6 +52,7 @@ mvn -pl api-gateway spring-boot:run
 | `SERVER_PORT` | `8080` |
 | `CATALOG_SERVICE_URI` | `http://localhost:8082` |
 | `INVENTORY_SERVICE_URI` | `http://localhost:8083` |
+| `CART_SERVICE_URI` | `http://localhost:8084` |
 | `GATEWAY_REDIS_URL` | `redis://localhost:6379` |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8081/realms/eshop-dev` |
 | `KEYCLOAK_JWK_SET_URI` | Keycloak realm certificate endpoint |

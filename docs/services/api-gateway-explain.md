@@ -268,6 +268,14 @@ Route `inventory-service` match:
 - `/api/v1/inventory/**`;
 - `/api/v1/admin/inventory/**`.
 
+Route `cart-service` match:
+
+- `/api/v1/cart`;
+- `/api/v1/cart/**`.
+
+Toàn bộ Cart route yêu cầu JWT hợp lệ. Gateway forward Bearer token để Cart
+Service tự lấy `sub` và kiểm tra ownership lại theo defense in depth.
+
 Gateway giữ nguyên path vì Catalog Controller đã dùng cùng public contract.
 
 Các filter route:
@@ -349,6 +357,8 @@ Smoke test dùng Redis thật và upstream HTTP giả lập đã chứng minh:
 |---|---|
 | `SERVER_PORT` | port Gateway |
 | `CATALOG_SERVICE_URI` | địa chỉ Catalog upstream |
+| `INVENTORY_SERVICE_URI` | địa chỉ Inventory upstream |
+| `CART_SERVICE_URI` | địa chỉ Cart upstream |
 | `GATEWAY_REDIS_URL` | Redis cho distributed limiter |
 | `KEYCLOAK_ISSUER_URI` | issuer bắt buộc |
 | `KEYCLOAK_JWK_SET_URI` | endpoint public key |

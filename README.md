@@ -25,12 +25,13 @@ docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml --profile events up -d --wait
 ```
 
-Sau khi dependencies healthy, chạy các process ứng dụng ở ba terminal:
+Sau khi dependencies healthy, chạy các process ứng dụng ở bốn terminal:
 
 ```bash
 CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
 mvn -pl catalog-service spring-boot:run
 mvn -pl inventory-service spring-boot:run
+mvn -pl cart-service spring-boot:run
 mvn -pl api-gateway spring-boot:run
 ```
 
