@@ -44,6 +44,7 @@ public class GatewaySecurityConfiguration {
                         .pathMatchers(HttpMethod.HEAD, "/api/v1/catalog/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/v1/inventory/skus/*/availability").permitAll()
                         .pathMatchers("/api/v1/cart", "/api/v1/cart/**").authenticated()
+                        .pathMatchers("/api/v1/orders", "/api/v1/orders/**").authenticated()
                         .pathMatchers("/api/v1/admin/inventory/**")
                         .hasAnyRole("INVENTORY_MANAGER", "ESHOP_ADMIN")
                         .pathMatchers("/api/v1/inventory/reservations/**")
