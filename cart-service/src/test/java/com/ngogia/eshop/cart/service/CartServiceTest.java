@@ -116,6 +116,14 @@ class CartServiceTest {
     }
 
     @Test
+    void emptyCartCannotProceedToCheckout() {
+        var validation = service.validateForCheckout("subject-a");
+        assertThat(validation.valid()).isFalse();
+        assertThat(validation.issues()).extracting(issue -> issue.code())
+                .containsExactly(IssueCode.EMPTY_CART);
+    }
+
+    @Test
     void checkoutValidationConvertsDependencyFailuresToIssues() {
         stubAvailable(10, 100_000);
         service.add("product-missing", PRODUCT, SKU, 1);

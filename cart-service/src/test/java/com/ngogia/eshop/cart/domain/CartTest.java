@@ -58,6 +58,32 @@ class CartTest {
                 .isInstanceOf(CartRuleViolation.class);
     }
 
+    @Test
+    void validatesItemAndCartConstructionBoundaries() {
+        assertThatThrownBy(() -> new CartItem(null, SKU, "Name", "SKU", Map.of(), 1, "VND", null, 1, 1))
+                .isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new CartItem(PRODUCT, SKU, " ", "SKU", Map.of(), 1, "VND", null, 1, 1))
+                .isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new CartItem(PRODUCT, SKU, "Name", " ", Map.of(), 1, "VND", null, 1, 1))
+                .isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new CartItem(PRODUCT, SKU, "Name", "SKU", Map.of(), -1, "VND", null, 1, 1))
+                .isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new CartItem(PRODUCT, SKU, "Name", "SKU", Map.of(), 1, " ", null, 1, 1))
+                .isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new CartItem(PRODUCT, SKU, "Name", "SKU", Map.of(), 1, "VND", null, 0, 1))
+                .isInstanceOf(CartRuleViolation.class);
+
+        CartItem normalized = new CartItem(PRODUCT, SKU, " Name ", " SKU ", null, 1, "vnd", null, 1, 1);
+        assertThat(normalized.productName()).isEqualTo("Name");
+        assertThat(normalized.skuCode()).isEqualTo("SKU");
+        assertThat(normalized.currency()).isEqualTo("VND");
+        assertThat(normalized.optionValues()).isEmpty();
+
+        assertThatThrownBy(() -> new Cart(" ", Map.of(), 0, NOW, NOW)).isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new Cart("owner", Map.of(), -1, NOW, NOW)).isInstanceOf(CartRuleViolation.class);
+        assertThatThrownBy(() -> new Cart("owner", Map.of(), 0, null, NOW)).isInstanceOf(CartRuleViolation.class);
+    }
+
     private CartItem item(int quantity, long price, String currency) {
         return new CartItem(PRODUCT, SKU, "Keyboard", "KB-1", Map.of("switch", "brown"),
                 price, currency, "products/keyboard.webp", quantity, 1);
