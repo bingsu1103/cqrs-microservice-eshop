@@ -55,3 +55,34 @@ CREATE TABLE association_value_entry (
     CONSTRAINT uq_order_saga_association UNIQUE (association_key, association_value, saga_type, saga_id)
 );
 CREATE INDEX idx_order_saga_lookup ON association_value_entry(association_key, association_value, saga_type);
+
+CREATE TABLE dead_letter_entry (
+    dead_letter_id VARCHAR(255) PRIMARY KEY,
+    processing_group VARCHAR(255) NOT NULL,
+    sequence_identifier VARCHAR(255) NOT NULL,
+    sequence_index BIGINT NOT NULL,
+    event_identifier VARCHAR(255) NOT NULL,
+    message_type VARCHAR(255) NOT NULL,
+    type VARCHAR(255),
+    aggregate_identifier VARCHAR(255),
+    sequence_number BIGINT,
+    time_stamp VARCHAR(255) NOT NULL,
+    payload_type VARCHAR(255) NOT NULL,
+    payload_revision VARCHAR(255),
+    payload BYTEA NOT NULL,
+    meta_data BYTEA,
+    token BYTEA,
+    token_type VARCHAR(255),
+    enqueued_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_touched TIMESTAMP WITH TIME ZONE,
+    processing_started TIMESTAMP WITH TIME ZONE,
+    cause_type VARCHAR(255),
+    cause_message VARCHAR(1023),
+    diagnostics BYTEA,
+    CONSTRAINT uq_order_dead_letter_sequence
+        UNIQUE (processing_group, sequence_identifier, sequence_index)
+);
+CREATE INDEX idx_order_dead_letter_sequence
+    ON dead_letter_entry(processing_group, sequence_identifier);
+CREATE INDEX idx_order_dead_letter_processing
+    ON dead_letter_entry(processing_group, processing_started);

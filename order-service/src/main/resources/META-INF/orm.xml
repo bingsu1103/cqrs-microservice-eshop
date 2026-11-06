@@ -33,4 +33,10 @@
             </id>
         </attributes>
     </entity>
+    <entity class="org.axonframework.eventhandling.deadletter.jpa.DeadLetterEntry">
+        <attribute-override name="diagnostics"><column name="diagnostics" column-definition="BYTEA"/></attribute-override>
+        <attribute-override name="message.payload"><column name="payload" column-definition="BYTEA"/></attribute-override>
+        <attribute-override name="message.metaData"><column name="meta_data" column-definition="BYTEA"/></attribute-override>
+        <attribute-override name="message.token"><column name="token" column-definition="BYTEA"/></attribute-override>
+    </entity>
 </entity-mappings>
