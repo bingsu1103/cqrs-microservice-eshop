@@ -85,17 +85,16 @@ public class RedisCartRepository implements CartRepository {
     }
 
     private Cart decodeAndVerify(String raw, String expectedOwner) {
+        Cart cart;
         try {
-            Cart cart = objectMapper.readValue(raw, Cart.class);
-            if (!cart.ownerId().equals(expectedOwner)) {
-                throw new IllegalStateException("Stored cart owner does not match Redis key owner");
-            }
-            return cart;
-        } catch (RuntimeException exception) {
-            throw exception;
+            cart = objectMapper.readValue(raw, Cart.class);
         } catch (Exception exception) {
             throw new IllegalStateException("Cannot deserialize cart", exception);
         }
+        if (!cart.ownerId().equals(expectedOwner)) {
+            throw new IllegalStateException("Stored cart owner does not match Redis key owner");
+        }
+        return cart;
     }
 
     private String encode(Cart cart) {

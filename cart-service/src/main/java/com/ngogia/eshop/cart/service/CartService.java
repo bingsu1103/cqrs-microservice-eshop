@@ -89,6 +89,9 @@ public class CartService {
     public CartValidationResponse validateForCheckout(String ownerId) {
         var cart = carts.find(ownerId);
         var issues = new ArrayList<ValidationIssue>();
+        if (cart.items().isEmpty()) {
+            issues.add(new ValidationIssue(null, null, IssueCode.EMPTY_CART, "Cart is empty"));
+        }
         for (CartItem item : cart.items().values()) {
             validateItem(item, issues);
         }

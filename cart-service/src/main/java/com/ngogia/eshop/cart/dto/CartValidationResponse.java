@@ -14,6 +14,7 @@ public record CartValidationResponse(
     }
 
     public enum IssueCode {
+        EMPTY_CART,
         PRODUCT_UNAVAILABLE,
         SKU_UNAVAILABLE,
         PRICE_CHANGED,
