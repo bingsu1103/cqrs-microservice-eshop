@@ -39,6 +39,7 @@ public class OrderAggregate {
     private OrderStatus status;
     private long totalAmount;
     private String currency;
+    private String paymentReference;
 
     protected OrderAggregate() {
         // Required by Axon during event replay.
@@ -65,18 +66,24 @@ public class OrderAggregate {
 
     @CommandHandler
     public void handle(MarkStockReservedCommand command) {
+        if (status == OrderStatus.STOCK_RESERVED) return;
         requireState(OrderStatus.PENDING, "Stock can only be reserved for a pending order");
         AggregateLifecycle.apply(new StockReservedEvent(orderId, requiredTime(command.occurredAt())));
     }
 
     @CommandHandler
     public void handle(MarkPaymentPendingCommand command) {
+        if (status == OrderStatus.PAYMENT_PENDING) return;
         requireState(OrderStatus.STOCK_RESERVED, "Payment can only start after stock is reserved");
         AggregateLifecycle.apply(new PaymentPendingEvent(orderId, requiredTime(command.occurredAt())));
     }
 
     @CommandHandler
     public void handle(MarkPaymentSucceededCommand command) {
+        if (status == OrderStatus.PAID) {
+            if (Objects.equals(paymentReference, command.paymentReference())) return;
+            throw new IllegalStateException("Order already paid with another payment reference");
+        }
         requireState(OrderStatus.PAYMENT_PENDING, "Payment success requires a pending payment");
         String reference = requiredText(command.paymentReference(), "Payment reference");
         AggregateLifecycle.apply(new PaymentSucceededEvent(orderId, reference, requiredTime(command.occurredAt())));
@@ -84,6 +91,7 @@ public class OrderAggregate {
 
     @CommandHandler
     public void handle(MarkPaymentFailedCommand command) {
+        if (status == OrderStatus.PAYMENT_FAILED) return;
         requireState(OrderStatus.PAYMENT_PENDING, "Payment failure requires a pending payment");
         AggregateLifecycle.apply(new PaymentFailedEvent(orderId, requiredText(command.reason(), "Failure reason"),
                 requiredTime(command.occurredAt())));
@@ -91,6 +99,7 @@ public class OrderAggregate {
 
     @CommandHandler
     public void handle(ConfirmOrderCommand command) {
+        if (status == OrderStatus.CONFIRMED) return;
         requireState(OrderStatus.PAID, "Only a paid order can be confirmed");
         AggregateLifecycle.apply(new OrderConfirmedEvent(orderId, requiredTime(command.occurredAt())));
     }
@@ -107,6 +116,7 @@ public class OrderAggregate {
 
     @CommandHandler
     public void handle(CompleteOrderCancellationCommand command) {
+        if (status == OrderStatus.CANCELLED) return;
         requireState(OrderStatus.CANCELLING, "Cancellation must be started before completion");
         AggregateLifecycle.apply(new OrderCancelledEvent(orderId, requiredTime(command.occurredAt())));
     }
@@ -127,7 +137,10 @@ public class OrderAggregate {
     public void on(PaymentPendingEvent ignored) { status = OrderStatus.PAYMENT_PENDING; }
 
     @EventSourcingHandler
-    public void on(PaymentSucceededEvent ignored) { status = OrderStatus.PAID; }
+    public void on(PaymentSucceededEvent event) {
+        status = OrderStatus.PAID;
+        paymentReference = event.paymentReference();
+    }
 
     @EventSourcingHandler
     public void on(PaymentFailedEvent ignored) { status = OrderStatus.PAYMENT_FAILED; }

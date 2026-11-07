@@ -50,6 +50,12 @@ eshop:
       fixed-delay: ${ORDER_WORKFLOW_RELAY_FIXED_DELAY:1000}
       inventory-topic: ${INVENTORY_COMMANDS_TOPIC:eshop.inventory.commands.v1}
       payment-topic: ${PAYMENT_COMMANDS_TOPIC:eshop.payment.commands.v1}
+  integration:
+    consumer:
+      enabled: ${ORDER_EVENT_CONSUMER_ENABLED:false}
+      group-id: ${ORDER_EVENT_CONSUMER_GROUP_ID:order-service-v1}
+      inventory-topic: ${INVENTORY_EVENTS_TOPIC:eshop.inventory.events.v1}
+      payment-topic: ${PAYMENT_EVENTS_TOPIC:eshop.payment.events.v1}
 
 axon:
   axonserver.enabled: false

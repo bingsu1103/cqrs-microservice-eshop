@@ -24,7 +24,8 @@ import java.time.Clock;
 @Configuration
 @EnableJpaRepositories(basePackageClasses = {
         OrderIdempotencyKeyRepository.class,
-        com.ngogia.eshop.order.saga.OrderWorkflowOutboxRepository.class
+        com.ngogia.eshop.order.saga.OrderWorkflowOutboxRepository.class,
+        com.ngogia.eshop.order.integration.OrderIntegrationInboxRepository.class
 })
 @EnableMongoRepositories(basePackageClasses = OrderViewRepository.class)
 public class OrderConfiguration {

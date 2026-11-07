@@ -118,6 +118,27 @@ class OrderAggregateTest {
     }
 
     @Test
+    void makesRepeatedParticipantResultsIdempotent() {
+        fixture.given(placed(), new StockReservedEvent(ORDER_ID, T1))
+                .when(new MarkStockReservedCommand(ORDER_ID, T1.plusSeconds(1)))
+                .expectNoEvents();
+
+        fixture = new AggregateTestFixture<>(OrderAggregate.class);
+        fixture.given(placed(), new StockReservedEvent(ORDER_ID, T1),
+                        new PaymentPendingEvent(ORDER_ID, T1.plusSeconds(1)),
+                        new PaymentSucceededEvent(ORDER_ID, "pay-1", T1.plusSeconds(2)))
+                .when(new MarkPaymentSucceededCommand(ORDER_ID, "pay-1", T1.plusSeconds(3)))
+                .expectNoEvents();
+
+        fixture = new AggregateTestFixture<>(OrderAggregate.class);
+        fixture.given(placed(), new StockReservedEvent(ORDER_ID, T1),
+                        new PaymentPendingEvent(ORDER_ID, T1.plusSeconds(1)),
+                        new PaymentSucceededEvent(ORDER_ID, "pay-1", T1.plusSeconds(2)))
+                .when(new MarkPaymentSucceededCommand(ORDER_ID, "pay-2", T1.plusSeconds(3)))
+                .expectExceptionMessage("Order already paid with another payment reference");
+    }
+
+    @Test
     void rejectsEmptyDuplicateMixedCurrencyAndNegativeTotal() {
         fixture.givenNoPriorActivity()
                 .when(new PlaceOrderCommand(ORDER_ID, "ORD-1", "customer", "key", List.of(),
