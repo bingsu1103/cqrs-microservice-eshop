@@ -44,6 +44,12 @@ eshop:
     shipping-fee: ${ORDER_SHIPPING_FEE:30000}
   clients:
     cart-url: ${CART_SERVICE_URI:http://localhost:8084}
+  workflow:
+    relay:
+      enabled: ${ORDER_WORKFLOW_RELAY_ENABLED:false}
+      fixed-delay: ${ORDER_WORKFLOW_RELAY_FIXED_DELAY:1000}
+      inventory-topic: ${INVENTORY_COMMANDS_TOPIC:eshop.inventory.commands.v1}
+      payment-topic: ${PAYMENT_COMMANDS_TOPIC:eshop.payment.commands.v1}
 
 axon:
   axonserver.enabled: false
