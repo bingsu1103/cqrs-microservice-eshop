@@ -11,7 +11,7 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | 4 | API Gateway | DONE | Keycloak JWT + audience/roles, CORS allowlist, Catalog routing, Redis token bucket, request limit và UUID correlation ID |
 | 5 | Inventory Service | DONE | PostgreSQL ACID, immutable ledger, idempotent adjust/reserve/release/confirm, expiry/outbox, JWT roles và real concurrent no-oversell tests |
 | 6 | Cart Service | DONE | Redis cart TTL, ownership, checkout revalidation |
-| 7 | Order Service | IN PROGRESS | CQRS/Event Sourcing theo cùng convention; Axon Saga persistence trên PostgreSQL |
+| 7 | Order Service | IN PROGRESS | CQRS core, event/Saga store, Mongo projection và Kafka outbox/inbox đã có; còn participant E2E, timeout và rebuild |
 | 8 | Payment Service | TODO | provider adapter, signed/idempotent webhook, refund |
 | 9 | Notification Service | TODO | Kafka inbox, retry/DLT, email templates |
 | 10 | Cross-service hardening | TODO | contracts, E2E, tracing, failure drills, release gate |

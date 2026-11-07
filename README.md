@@ -16,7 +16,7 @@ Phần mềm được hoàn thiện và kiểm thử bằng môi trường local
 
 ## Chạy local
 
-`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory, MongoDB, Redis và
+`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory/Order, MongoDB, Redis và
 Keycloak. Kafka là profile tùy chọn vì các outbox relay mặc định đang tắt.
 
 ```bash
@@ -25,17 +25,18 @@ docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml --profile events up -d --wait
 ```
 
-Sau khi dependencies healthy, chạy các process ứng dụng ở bốn terminal:
+Sau khi dependencies healthy, chạy các process ứng dụng ở năm terminal:
 
 ```bash
 CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
 mvn -pl catalog-service spring-boot:run
 mvn -pl inventory-service spring-boot:run
 mvn -pl cart-service spring-boot:run
+mvn -pl order-service spring-boot:run
 mvn -pl api-gateway spring-boot:run
 ```
 
-Chạy UI/BFF ở terminal thứ tư:
+Chạy UI/BFF ở terminal thứ sáu:
 
 ```bash
 APP_BASE_URL=http://localhost:3000 \

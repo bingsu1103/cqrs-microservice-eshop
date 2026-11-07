@@ -359,6 +359,7 @@ Smoke test dùng Redis thật và upstream HTTP giả lập đã chứng minh:
 | `CATALOG_SERVICE_URI` | địa chỉ Catalog upstream |
 | `INVENTORY_SERVICE_URI` | địa chỉ Inventory upstream |
 | `CART_SERVICE_URI` | địa chỉ Cart upstream |
+| `ORDER_SERVICE_URI` | địa chỉ Order upstream |
 | `GATEWAY_REDIS_URL` | Redis cho distributed limiter |
 | `KEYCLOAK_ISSUER_URI` | issuer bắt buộc |
 | `KEYCLOAK_JWK_SET_URI` | endpoint public key |

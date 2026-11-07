@@ -1,0 +1,177 @@
+# Order Service — giải thích kỹ thuật và trạng thái triển khai
+
+## 1. Trách nhiệm và kiến trúc
+
+| Hạng mục | Cách triển khai |
+|---|---|
+| Nghiệp vụ sở hữu | Checkout, Order lifecycle, snapshot giá/địa chỉ, orchestration Saga |
+| Command side | Axon Command Gateway + Event-Sourced `OrderAggregate` |
+| Write store | PostgreSQL Axon JPA event store |
+| Query side | Axon Query Gateway + MongoDB `order_views` |
+| Saga state | Axon Saga JPA trong PostgreSQL |
+| Liên service | Transactional workflow outbox/inbox + Kafka, at-least-once |
+| Axon Server | Không dùng; connector bị exclude khỏi Maven dependency |
+
+Order dùng CQRS vì trạng thái đơn, audit history và workflow dài có giá trị rõ
+ràng. Cart và Inventory vẫn là MVC vì không cần Event Sourcing.
+
+## 2. Cấu trúc package
+
+| Package | Vai trò |
+|---|---|
+| `command/aggregate` | State machine và invariant của Order |
+| `command/command` | Ý định thay đổi state |
+| `command/event` | Sự kiện domain bất biến được lưu PostgreSQL |
+| `command/service` | Checkout, Cart validation, tạo command |
+| `command/data` | Idempotency key và Axon command interceptor |
+| `query/data` | Mongo document/repository |
+| `query/projection` | Đọc event và cập nhật Mongo; xử lý query |
+| `saga` | Saga, workflow outbox, Kafka command relay |
+| `integration` | Kafka participant event consumer và inbox chống duplicate |
+| `config` | Axon JPA, Mongo/JPA repo, JWT, CORS, HTTP client |
+| `shared` | Status và Problem Details dùng chung trong service |
+
+## 3. API
+
+| Method | Endpoint | Kết quả chính |
+|---|---|---|
+| `POST` | `/api/v1/orders` | `201` đơn mới; `200` nếu replay cùng idempotency key |
+| `GET` | `/api/v1/orders` | Trang đơn của JWT subject, size 1–100 |
+| `GET` | `/api/v1/orders/{id}` | Chi tiết nếu đúng owner; ngược lại `404` |
+| `POST` | `/api/v1/orders/{id}/cancel` | Phát lệnh bắt đầu compensation nếu được phép |
+
+Body tạo đơn chỉ chứa shipping address. Giá, SKU và quantity được Order gọi
+`POST /api/v1/cart/validate` bằng chính bearer token để lấy snapshot phía server.
+`Idempotency-Key` dài 1–128 ký tự và unique theo `(customer_id, key)`.
+
+## 4. Luồng checkout và CQRS
+
+```mermaid
+sequenceDiagram
+    participant C as Client/BFF
+    participant O as Order API
+    participant Cart as Cart Service
+    participant A as Order Aggregate
+    participant PG as PostgreSQL
+    participant P as Projection
+    participant M as MongoDB
+
+    C->>O: POST /orders + JWT + Idempotency-Key
+    O->>PG: check idempotency key
+    O->>Cart: POST /cart/validate
+    Cart-->>O: trusted item/price snapshot
+    O->>A: PlaceOrderCommand
+    A->>PG: append OrderPlacedEvent
+    PG-->>P: tracked event processor
+    P->>M: upsert order_view
+    O-->>C: 201 + orderId
+    C->>O: GET /orders/{id}
+    O->>M: QueryGateway/QueryHandler
+    M-->>C: denormalized OrderResponse
+```
+
+Write và read đã tách thật: write không ghi `order_views` trực tiếp; projection
+consume event trong PostgreSQL rồi cập nhật Mongo. Query API không reconstruct
+aggregate và không đọc event table.
+
+Mongo là read database phù hợp vì một document chứa lines, shipping address và
+trạng thái để đọc nhanh. PostgreSQL event store mới là source of truth; Mongo có
+thể rebuild và không được coi là bản backup nghiệp vụ.
+
+## 5. Order state machine
+
+| Event | Trạng thái sau event |
+|---|---|
+| `OrderPlacedEvent` | `PENDING` |
+| `StockReservedEvent` | `STOCK_RESERVED` |
+| `PaymentPendingEvent` | `PAYMENT_PENDING` |
+| `PaymentSucceededEvent` | `PAID` |
+| `PaymentFailedEvent` | `PAYMENT_FAILED` |
+| `OrderConfirmedEvent` | `CONFIRMED` |
+| `OrderCancellationStartedEvent` | `CANCELLING` |
+| `OrderCancelledEvent` | `CANCELLED` |
+
+Aggregate từ chối transition sai thứ tự. Result command lặp lại được xử lý
+idempotent; payment success lặp với reference khác bị từ chối.
+
+## 6. Saga và transactional messaging
+
+`OrderSaga` bắt đầu khi có `OrderPlacedEvent`. Saga không gọi HTTP/Kafka trực
+tiếp mà ghi action vào `order_workflow_outbox` trong local transaction:
+
+| Saga event | Outbox action |
+|---|---|
+| Order placed | `RESERVE_STOCK` |
+| Stock reserved | `CREATE_PAYMENT` |
+| Payment succeeded | `CONFIRM_STOCK` |
+| Payment failed | `RELEASE_STOCK` |
+| Cancellation khi payment pending | `CANCEL_PAYMENT` + có thể `RELEASE_STOCK` |
+
+Relay publish envelope version 1 sang `eshop.inventory.commands.v1` hoặc
+`eshop.payment.commands.v1`. Publish lỗi được retry exponential tối đa 5 phút;
+sau 10 lần chuyển `DEAD` để vận hành can thiệp. Relay mặc định tắt cho đến khi
+participant consumers sẵn sàng.
+
+Chiều về, consumer nhận event version 1, kiểm tra `eventId`, ghi
+`order_integration_inbox`, rồi gửi command vào Aggregate. Các event contract đã
+khóa gồm `StockReservationCompleted/Rejected`, `PaymentPending/Succeeded/Failed`,
+`StockConfirmationCompleted`, `StockReleaseCompleted` và
+`PaymentCancellationCompleted`.
+
+## 7. Database đơn giản
+
+| Storage/table/collection | Mục đích |
+|---|---|
+| `domain_event_entry` | Domain event source of truth theo aggregate/version |
+| `snapshot_event_entry` | Snapshot tùy chọn cho aggregate dài |
+| `token_entry` | Checkpoint của tracked projection processor |
+| `saga_entry`, `association_value_entry` | Saga state và lookup theo order ID |
+| `dead_letter_entry` | Event processing failure cần recovery |
+| `order_idempotency_key` | Chống duplicate checkout |
+| `order_workflow_outbox` | Command ra Inventory/Payment |
+| `order_integration_inbox` | Event đã consume, chống side effect lặp |
+| Mongo `order_views` | Read model theo customer/order |
+
+Flyway quản lý schema V1–V5; Hibernate chạy `ddl-auto=validate`, không tự sửa
+production schema. JPA repository dùng bind parameter, không nối SQL từ input.
+
+## 8. Security và transaction
+
+| Kiểm soát | Triển khai |
+|---|---|
+| Authentication | Keycloak JWT issuer/signature/expiry |
+| Audience | Bắt buộc `api-gateway` |
+| Ownership | JWT `sub`; request không nhận customer ID |
+| CORS | Exact allowlist, mặc định `http://localhost:3000` |
+| Cookie/CSRF | Stateless bearer API; cookie bị Gateway loại bỏ; CSRF disable hợp lệ |
+| Input | Jakarta Validation + aggregate invariant |
+| SQL injection | Spring Data JPA/bind parameter; không ghép query từ request |
+| Local ACID | Axon Unit of Work + Spring transaction/JPA |
+| Distributed transaction | Saga + compensation, không 2PC |
+
+## 9. Kiểm thử và quality gate
+
+| Hạng mục | Kết quả lần verify gần nhất |
+|---|---:|
+| Tests được phát hiện | 36 |
+| Failures/errors | 0 |
+| Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
+| Line coverage | 85.12% |
+| Branch coverage | 72.73% |
+| Gate | 80% line, 70% branch |
+
+Testcontainers integration test được viết để kiểm tra PostgreSQL
+event/Saga/inbox/outbox và Mongo projection khi Docker khả dụng. Không suy diễn
+container test pass từ lần chạy bị skip.
+
+## 10. Phần chưa hoàn tất để Order đạt DONE
+
+- Inventory chưa consume batch workflow command và phát result event cấp order;
+- Payment Service chưa được triển khai;
+- chưa có Saga deadline/timeout và manual recovery API/runbook;
+- chưa có shadow rebuild/swap job cho Order Mongo projection;
+- chưa chạy full Kafka happy path/compensation E2E qua ba service.
+
+Vì các dependency này, Order Service vẫn là `IN PROGRESS`; phần CQRS core,
+PostgreSQL event/Saga persistence, Mongo projection và hai chiều Kafka contract
+đã có, nhưng chưa được gọi là hoàn thành end-to-end.
