@@ -6,6 +6,7 @@ import com.ngogia.eshop.order.command.client.CheckoutCartRejected;
 import com.ngogia.eshop.order.command.command.PlaceOrderCommand;
 import com.ngogia.eshop.order.command.data.OrderIdempotencyKey;
 import com.ngogia.eshop.order.command.data.OrderIdempotencyKeyRepository;
+import com.ngogia.eshop.order.command.data.DuplicateCheckout;
 import com.ngogia.eshop.order.command.model.ShippingAddress;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,51 @@ class CheckoutServiceTest {
     void rejectsNegativeShippingConfiguration() {
         assertThatIllegalArgumentException().isThrownBy(() -> new CheckoutService(
                 cart, keys, commands, Clock.systemUTC(), -1));
+    }
+
+    @Test
+    void returnsExistingOrderWhenConcurrentCommandDetectsDuplicate() {
+        UUID existingOrderId = UUID.randomUUID();
+        when(keys.findByCustomerIdAndIdempotencyKey("customer", "racing-key"))
+                .thenReturn(Optional.empty());
+        when(cart.validate(any(), any())).thenReturn(validCart());
+        when(commands.sendAndWait(any())).thenThrow(
+                new IllegalStateException("command failed", new DuplicateCheckout(existingOrderId)));
+
+        var result = service.checkout("customer", "racing-key", address(), "Bearer token", null);
+
+        assertThat(result.orderId()).isEqualTo(existingOrderId);
+        assertThat(result.idempotentReplay()).isTrue();
+    }
+
+    @Test
+    void propagatesUnexpectedCommandFailureAndHandlesMissingCartDetails() {
+        when(keys.findByCustomerIdAndIdempotencyKey("customer", "missing-cart"))
+                .thenReturn(Optional.empty());
+        when(cart.validate(any(), any())).thenReturn(new CartValidationSnapshot(true, null, null));
+
+        assertThatThrownBy(() -> service.checkout(
+                "customer", "missing-cart", address(), "Bearer token", null))
+                .isInstanceOf(CheckoutCartRejected.class)
+                .hasMessage("Cart is not valid for checkout");
+
+        when(keys.findByCustomerIdAndIdempotencyKey("customer", "command-error"))
+                .thenReturn(Optional.empty());
+        when(cart.validate(any(), any())).thenReturn(validCart());
+        when(commands.sendAndWait(any())).thenThrow(new IllegalStateException("unexpected"));
+
+        assertThatThrownBy(() -> service.checkout(
+                "customer", "command-error", address(), "Bearer token", null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("unexpected");
+    }
+
+    @Test
+    void rejectsNullAndOversizedIdempotencyKeys() {
+        assertThatIllegalArgumentException().isThrownBy(() ->
+                service.checkout("customer", null, address(), "Bearer token", null));
+        assertThatIllegalArgumentException().isThrownBy(() ->
+                service.checkout("customer", "x".repeat(129), address(), "Bearer token", null));
     }
 
     private CartValidationSnapshot validCart() {
