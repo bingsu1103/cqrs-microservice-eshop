@@ -4,6 +4,8 @@ import com.ngogia.eshop.order.command.command.PlaceOrderCommand;
 import com.ngogia.eshop.order.command.model.OrderLineSnapshot;
 import com.ngogia.eshop.order.command.model.ShippingAddress;
 import com.ngogia.eshop.order.query.data.OrderViewRepository;
+import com.ngogia.eshop.order.integration.OrderIntegrationInbox;
+import com.ngogia.eshop.order.integration.OrderIntegrationInboxRepository;
 import com.ngogia.eshop.order.saga.OrderWorkflowOutboxRepository;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,7 @@ class OrderRealInfrastructureIntegrationTest {
     @Autowired CommandGateway commands;
     @Autowired OrderViewRepository views;
     @Autowired OrderWorkflowOutboxRepository workflowOutbox;
+    @Autowired OrderIntegrationInboxRepository integrationInbox;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -72,6 +75,11 @@ class OrderRealInfrastructureIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from saga_entry", Long.class)).isEqualTo(1L);
         assertThat(jdbc.queryForObject("select count(*) from order_idempotency_key where order_id = ?",
                 Long.class, orderId)).isEqualTo(1L);
+        UUID integrationEventId = UUID.randomUUID();
+        integrationInbox.saveAndFlush(new OrderIntegrationInbox(
+                integrationEventId, "inventory.events", "StockReservationCompleted", Instant.now()));
+        assertThat(jdbc.queryForObject("select count(*) from order_integration_inbox where event_id = ?",
+                Long.class, integrationEventId)).isEqualTo(1L);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
