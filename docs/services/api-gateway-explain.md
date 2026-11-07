@@ -337,7 +337,7 @@ Unit tests bao phủ:
 
 Quality gate hiện tại:
 
-- 17 tests pass;
+- 20 tests pass;
 - line coverage 92.11%;
 - branch coverage 94.12%;
 - JaCoCo gate tối thiểu 80% line và 70% branch.
