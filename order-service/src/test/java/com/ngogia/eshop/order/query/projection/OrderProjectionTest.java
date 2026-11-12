@@ -4,6 +4,8 @@ import com.ngogia.eshop.order.command.event.OrderCancellationStartedEvent;
 import com.ngogia.eshop.order.command.event.OrderCancelledEvent;
 import com.ngogia.eshop.order.command.event.OrderPlacedEvent;
 import com.ngogia.eshop.order.command.event.PaymentFailedEvent;
+import com.ngogia.eshop.order.command.event.PaymentRefundedEvent;
+import com.ngogia.eshop.order.command.event.PaymentRecoveryRequiredEvent;
 import com.ngogia.eshop.order.command.event.PaymentSucceededEvent;
 import com.ngogia.eshop.order.command.model.OrderLineSnapshot;
 import com.ngogia.eshop.order.command.model.ShippingAddress;
@@ -80,6 +82,33 @@ class OrderProjectionTest {
         verify(repository, org.mockito.Mockito.times(2)).save(any(OrderView.class));
     }
 
+    @Test
+    void projectsPartialAndFullRefundDetails() {
+        when(repository.findById(ORDER_ID))
+                .thenReturn(Optional.of(view(OrderStatus.PAID, 3)))
+                .thenReturn(Optional.of(view(OrderStatus.PAID, 4)));
+        projection.on(new PaymentRefundedEvent(ORDER_ID, UUID.randomUUID(), 50_000, 50_000,
+                false, "refund-1", NOW), 4);
+        verify(repository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.status() == OrderStatus.PAID && saved.refundedAmount() == 50_000
+                        && "refund-1".equals(saved.lastRefundReference())));
+
+        projection.on(new PaymentRefundedEvent(ORDER_ID, UUID.randomUUID(), 80_000, 130_000,
+                true, "refund-2", NOW.plusSeconds(1)), 5);
+        verify(repository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.status() == OrderStatus.REFUNDED && saved.refundedAmount() == 130_000));
+    }
+
+    @Test
+    void projectsLatePaymentRecoveryState() {
+        when(repository.findById(ORDER_ID)).thenReturn(Optional.of(view(OrderStatus.CANCELLED, 5)));
+        projection.on(new PaymentRecoveryRequiredEvent(ORDER_ID, "late-pay-1", "late success", NOW), 6);
+        verify(repository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.status() == OrderStatus.PAYMENT_RECOVERY_REQUIRED
+                        && "late-pay-1".equals(saved.paymentReference())
+                        && "late success".equals(saved.failureReason())));
+    }
+
     private OrderPlacedEvent placed() {
         OrderView view = view(OrderStatus.PENDING, 0);
         return new OrderPlacedEvent(ORDER_ID, view.orderNumber(), view.customerId(), "key", view.lines(),
@@ -92,6 +121,7 @@ class OrderProjectionTest {
                 Map.of(), 100_000, "VND", 1);
         var address = new ShippingAddress("A", "0900", "Line", "", "Ward", "District", "Province", "VN");
         return new OrderView(ORDER_ID, "ORD-1", "customer-1", List.of(line), address,
-                100_000, 30_000, 0, 130_000, "VND", status, null, null, null, version, NOW, NOW);
+                100_000, 30_000, 0, 130_000, "VND", status, null, null, 0, null,
+                null, null, version, NOW, NOW);
     }
 }

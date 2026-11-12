@@ -3,6 +3,8 @@ package com.ngogia.eshop.order.integration;
 import com.ngogia.eshop.order.command.command.CompleteOrderCancellationCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentFailedCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentSucceededCommand;
+import com.ngogia.eshop.order.command.command.MarkPaymentRefundedCommand;
+import com.ngogia.eshop.order.command.command.MarkPaymentRecoveryRequiredCommand;
 import com.ngogia.eshop.order.command.command.MarkStockReservedCommand;
 import com.ngogia.eshop.order.command.command.StartOrderCancellationCommand;
 import org.axonframework.commandhandling.gateway.CommandGateway;
@@ -63,6 +65,15 @@ class OrderParticipantEventConsumerTest {
     }
 
     @Test
+    void mapsPendingPaymentUrl() throws Exception {
+        consumer.consume(event(UUID.randomUUID(), "PaymentPending",
+                ",\"paymentUrl\":\"https://sandbox.vnpayment.vn/pay\""), "payment.events");
+
+        verify(commands).sendAndWait(new com.ngogia.eshop.order.command.command.MarkPaymentPendingCommand(
+                ORDER_ID, "https://sandbox.vnpayment.vn/pay", NOW));
+    }
+
+    @Test
     void requiresPaymentReferenceAndRejectsUnknownEvent() {
         assertThatThrownBy(() -> consumer.consume(
                 event(UUID.randomUUID(), "PaymentSucceeded", ""), "payment.events"))
@@ -84,6 +95,28 @@ class OrderParticipantEventConsumerTest {
 
         verify(commands).sendAndWait(new MarkPaymentSucceededCommand(ORDER_ID, "pay-1", NOW));
         verify(commands).sendAndWait(new CompleteOrderCancellationCommand(ORDER_ID, NOW));
+    }
+
+    @Test
+    void mapsPaymentRefundEvent() throws Exception {
+        UUID refundId = UUID.randomUUID();
+        consumer.consume(event(UUID.randomUUID(), "PaymentRefunded",
+                ",\"refundId\":\"" + refundId + "\",\"amount\":50000,"
+                        + "\"cumulativeRefundedAmount\":50000,\"fullyRefunded\":true,"
+                        + "\"providerRefundId\":\"vnp-refund-1\""), "payment.events");
+
+        verify(commands).sendAndWait(new MarkPaymentRefundedCommand(ORDER_ID, refundId, 50_000,
+                50_000, true, "vnp-refund-1", NOW));
+    }
+
+    @Test
+    void mapsLatePaymentToRecoveryCommand() throws Exception {
+        consumer.consume(event(UUID.randomUUID(), "PaymentLateSucceeded",
+                ",\"paymentReference\":\"late-pay-1\",\"reason\":\"late success\""),
+                "payment.events");
+
+        verify(commands).sendAndWait(new MarkPaymentRecoveryRequiredCommand(
+                ORDER_ID, "late-pay-1", "late success", NOW));
     }
 
     private String event(UUID eventId, String type, String extraData) {

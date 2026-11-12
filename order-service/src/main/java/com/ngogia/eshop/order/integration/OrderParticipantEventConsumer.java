@@ -4,6 +4,8 @@ import com.ngogia.eshop.order.command.command.CompleteOrderCancellationCommand;
 import com.ngogia.eshop.order.command.command.ConfirmOrderCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentFailedCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentPendingCommand;
+import com.ngogia.eshop.order.command.command.MarkPaymentRefundedCommand;
+import com.ngogia.eshop.order.command.command.MarkPaymentRecoveryRequiredCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentSucceededCommand;
 import com.ngogia.eshop.order.command.command.MarkStockReservedCommand;
 import com.ngogia.eshop.order.command.command.StartOrderCancellationCommand;
@@ -63,7 +65,8 @@ public class OrderParticipantEventConsumer {
                 commandGateway.sendAndWait(new CompleteOrderCancellationCommand(orderId, occurredAt));
             }
             case "PaymentPending" ->
-                    commandGateway.sendAndWait(new MarkPaymentPendingCommand(orderId, occurredAt));
+                    commandGateway.sendAndWait(new MarkPaymentPendingCommand(
+                            orderId, requiredText(event.data(), "paymentUrl"), occurredAt));
             case "PaymentSucceeded" -> commandGateway.sendAndWait(new MarkPaymentSucceededCommand(
                     orderId, requiredText(event.data(), "paymentReference"), occurredAt));
             case "PaymentFailed" -> {
@@ -71,6 +74,14 @@ public class OrderParticipantEventConsumer {
                 commandGateway.sendAndWait(new MarkPaymentFailedCommand(orderId, reason, occurredAt));
                 commandGateway.sendAndWait(new StartOrderCancellationCommand(orderId, reason, occurredAt));
             }
+            case "PaymentRefunded" -> commandGateway.sendAndWait(new MarkPaymentRefundedCommand(
+                    orderId, requiredUuid(event.data(), "refundId"), requiredLong(event.data(), "amount"),
+                    requiredLong(event.data(), "cumulativeRefundedAmount"),
+                    requiredBoolean(event.data(), "fullyRefunded"),
+                    requiredText(event.data(), "providerRefundId"), occurredAt));
+            case "PaymentLateSucceeded" -> commandGateway.sendAndWait(new MarkPaymentRecoveryRequiredCommand(
+                    orderId, requiredText(event.data(), "paymentReference"),
+                    text(event.data(), "reason", "Payment succeeded after cancellation"), occurredAt));
             case "StockConfirmationCompleted" ->
                     commandGateway.sendAndWait(new ConfirmOrderCommand(orderId, occurredAt));
             case "StockReleaseCompleted" ->
@@ -108,5 +119,25 @@ public class OrderParticipantEventConsumer {
     private static String text(JsonNode data, String field, String fallback) {
         JsonNode value = data.get(field);
         return value == null || !value.isString() || value.asString().isBlank() ? fallback : value.asString();
+    }
+
+    private static long requiredLong(JsonNode data, String field) {
+        JsonNode value = data.get(field);
+        if (value == null || !value.isIntegralNumber() || value.asLong() <= 0) {
+            throw new IllegalArgumentException("Participant event must contain positive " + field);
+        }
+        return value.asLong();
+    }
+
+    private static boolean requiredBoolean(JsonNode data, String field) {
+        JsonNode value = data.get(field);
+        if (value == null || !value.isBoolean()) {
+            throw new IllegalArgumentException("Participant event must contain boolean " + field);
+        }
+        return value.asBoolean();
+    }
+
+    private static UUID requiredUuid(JsonNode data, String field) {
+        return UUID.fromString(requiredText(data, field));
     }
 }

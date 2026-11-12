@@ -12,7 +12,7 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | 5 | Inventory Service | DONE | PostgreSQL ACID, immutable ledger, idempotent adjust/reserve/release/confirm, expiry/outbox, JWT roles và real concurrent no-oversell tests |
 | 6 | Cart Service | DONE | Redis cart TTL, ownership, checkout revalidation |
 | 7 | Order Service | IN PROGRESS | CQRS core, event/Saga store, Mongo projection và Kafka outbox/inbox đã có; còn participant E2E, timeout và rebuild |
-| 8 | Payment Service | TODO | provider adapter, signed/idempotent webhook, refund |
+| 8 | Payment Service | IN PROGRESS | VNPay URL/IPN/QUERYDR/refund, reconciliation, refund lifecycle và late-success recovery đã có; còn sandbox E2E với merchant credential thật |
 | 9 | Notification Service | TODO | Kafka inbox, retry/DLT, email templates |
 | 10 | Cross-service hardening | TODO | contracts, E2E, tracing, failure drills, release gate |
 

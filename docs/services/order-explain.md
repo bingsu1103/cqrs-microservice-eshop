@@ -153,11 +153,11 @@ production schema. JPA repository dùng bind parameter, không nối SQL từ in
 
 | Hạng mục | Kết quả lần verify gần nhất |
 |---|---:|
-| Tests được phát hiện | 36 |
+| Tests được phát hiện | 44 |
 | Failures/errors | 0 |
 | Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
-| Line coverage | 85.12% |
-| Branch coverage | 72.73% |
+| Line coverage | 80.62% (470/583) |
+| Branch coverage | 70.95% (171/241) |
 | Gate | 80% line, 70% branch |
 
 Testcontainers integration test được viết để kiểm tra PostgreSQL
@@ -167,7 +167,9 @@ container test pass từ lần chạy bị skip.
 ## 10. Phần chưa hoàn tất để Order đạt DONE
 
 - Inventory chưa consume batch workflow command và phát result event cấp order;
-- Payment Service chưa được triển khai;
+- Payment Service đã có vertical slice VNPay sandbox: signed payment URL, verified/idempotent
+  IPN, QUERYDR, refund, reconciliation, `PaymentRefunded` Kafka outbox và late-success recovery
+  sang `PAYMENT_RECOVERY_REQUIRED`; còn sandbox E2E với merchant credential thật;
 - chưa có Saga deadline/timeout và manual recovery API/runbook;
 - chưa có shadow rebuild/swap job cho Order Mongo projection;
 - chưa chạy full Kafka happy path/compensation E2E qua ba service.

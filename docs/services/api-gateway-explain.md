@@ -181,6 +181,7 @@ key dùng `sub` vì username có thể thay đổi.
 | `GET /api/v1/inventory/skus/*/availability` | public availability read |
 | `/api/v1/inventory/reservations/**` | `ORDER_MANAGER` hoặc `ESHOP_ADMIN` |
 | `/api/v1/admin/inventory/**` | `INVENTORY_MANAGER` hoặc `ESHOP_ADMIN` |
+| `/api/v1/admin/payments/**` | `ORDER_MANAGER` hoặc `ESHOP_ADMIN` |
 | Catalog admin paths | `CATALOG_MANAGER` hoặc `ESHOP_ADMIN` |
 | Admin path khác | chỉ `ESHOP_ADMIN` |
 | route khác | authenticated |
@@ -275,6 +276,15 @@ Route `cart-service` match:
 
 Toàn bộ Cart route yêu cầu JWT hợp lệ. Gateway forward Bearer token để Cart
 Service tự lấy `sub` và kiểm tra ownership lại theo defense in depth.
+
+Route `payment-service-vnpay-ipn` chỉ match chính xác
+`GET /api/v1/payments/vnpay/ipn`. Route này anonymous vì VNPay gọi server-to-server;
+Payment Service bắt buộc xác minh HMAC-SHA512, terminal code, transaction reference và amount
+trước khi cập nhật. Không mở wildcard `/api/v1/payments/**` công khai.
+
+Route `payment-service-admin` match `/api/v1/admin/payments/**`, yêu cầu
+`ORDER_MANAGER` hoặc `ESHOP_ADMIN`, rate-limit riêng và giới hạn body 32 KiB. Payment Service
+xác minh lại JWT/role trước khi cho QUERYDR hoặc refund, nên Gateway không phải lớp bảo vệ duy nhất.
 
 Gateway giữ nguyên path vì Catalog Controller đã dùng cùng public contract.
 

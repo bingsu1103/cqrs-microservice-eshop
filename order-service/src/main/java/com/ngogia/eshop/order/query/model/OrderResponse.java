@@ -20,7 +20,10 @@ public record OrderResponse(
         long totalAmount,
         String currency,
         OrderStatus status,
+        String paymentUrl,
         String paymentReference,
+        long refundedAmount,
+        String lastRefundReference,
         String failureReason,
         String cancellationReason,
         long version,
@@ -30,7 +33,8 @@ public record OrderResponse(
     public static OrderResponse from(OrderView view) {
         return new OrderResponse(view.orderId(), view.orderNumber(), view.lines(), view.shippingAddress(),
                 view.subtotalAmount(), view.shippingFee(), view.discountAmount(), view.totalAmount(),
-                view.currency(), view.status(), view.paymentReference(), view.failureReason(),
-                view.cancellationReason(), view.aggregateVersion(), view.createdAt(), view.updatedAt());
+                view.currency(), view.status(), view.paymentUrl(), view.paymentReference(), view.refundedAmount(),
+                view.lastRefundReference(), view.failureReason(), view.cancellationReason(), view.aggregateVersion(),
+                view.createdAt(), view.updatedAt());
     }
 }

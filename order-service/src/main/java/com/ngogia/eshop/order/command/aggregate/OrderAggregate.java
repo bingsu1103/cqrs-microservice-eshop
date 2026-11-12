@@ -4,6 +4,8 @@ import com.ngogia.eshop.order.command.command.CompleteOrderCancellationCommand;
 import com.ngogia.eshop.order.command.command.ConfirmOrderCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentFailedCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentPendingCommand;
+import com.ngogia.eshop.order.command.command.MarkPaymentRefundedCommand;
+import com.ngogia.eshop.order.command.command.MarkPaymentRecoveryRequiredCommand;
 import com.ngogia.eshop.order.command.command.MarkPaymentSucceededCommand;
 import com.ngogia.eshop.order.command.command.MarkStockReservedCommand;
 import com.ngogia.eshop.order.command.command.PlaceOrderCommand;
@@ -14,6 +16,8 @@ import com.ngogia.eshop.order.command.event.OrderConfirmedEvent;
 import com.ngogia.eshop.order.command.event.OrderPlacedEvent;
 import com.ngogia.eshop.order.command.event.PaymentFailedEvent;
 import com.ngogia.eshop.order.command.event.PaymentPendingEvent;
+import com.ngogia.eshop.order.command.event.PaymentRefundedEvent;
+import com.ngogia.eshop.order.command.event.PaymentRecoveryRequiredEvent;
 import com.ngogia.eshop.order.command.event.PaymentSucceededEvent;
 import com.ngogia.eshop.order.command.event.StockReservedEvent;
 import com.ngogia.eshop.order.command.model.OrderLineSnapshot;
@@ -40,6 +44,9 @@ public class OrderAggregate {
     private long totalAmount;
     private String currency;
     private String paymentReference;
+    private String paymentUrl;
+    private long refundedAmount;
+    private HashSet<UUID> refundIds;
 
     protected OrderAggregate() {
         // Required by Axon during event replay.
@@ -73,9 +80,13 @@ public class OrderAggregate {
 
     @CommandHandler
     public void handle(MarkPaymentPendingCommand command) {
-        if (status == OrderStatus.PAYMENT_PENDING) return;
+        if (status == OrderStatus.PAYMENT_PENDING) {
+            if (Objects.equals(paymentUrl, command.paymentUrl())) return;
+            throw new IllegalStateException("Order already has another payment URL");
+        }
         requireState(OrderStatus.STOCK_RESERVED, "Payment can only start after stock is reserved");
-        AggregateLifecycle.apply(new PaymentPendingEvent(orderId, requiredTime(command.occurredAt())));
+        AggregateLifecycle.apply(new PaymentPendingEvent(orderId, requiredText(command.paymentUrl(), "Payment URL"),
+                requiredTime(command.occurredAt())));
     }
 
     @CommandHandler
@@ -95,6 +106,40 @@ public class OrderAggregate {
         requireState(OrderStatus.PAYMENT_PENDING, "Payment failure requires a pending payment");
         AggregateLifecycle.apply(new PaymentFailedEvent(orderId, requiredText(command.reason(), "Failure reason"),
                 requiredTime(command.occurredAt())));
+    }
+
+    @CommandHandler
+    public void handle(MarkPaymentRefundedCommand command) {
+        if (refundIds != null && refundIds.contains(command.refundId())) return;
+        if (status != OrderStatus.PAID && status != OrderStatus.CONFIRMED) {
+            throw new IllegalStateException("Only a paid or confirmed order can record a refund");
+        }
+        Objects.requireNonNull(command.refundId(), "Refund id is required");
+        if (command.amount() <= 0 || command.cumulativeRefundedAmount() <= refundedAmount
+                || command.cumulativeRefundedAmount() > totalAmount
+                || command.amount() > command.cumulativeRefundedAmount()
+                || command.fullyRefunded() != (command.cumulativeRefundedAmount() == totalAmount)) {
+            throw new IllegalArgumentException("Invalid cumulative refund amount");
+        }
+        AggregateLifecycle.apply(new PaymentRefundedEvent(orderId, command.refundId(), command.amount(),
+                command.cumulativeRefundedAmount(), command.fullyRefunded(),
+                requiredText(command.providerRefundId(), "Provider refund id"),
+                requiredTime(command.occurredAt())));
+    }
+
+    @CommandHandler
+    public void handle(MarkPaymentRecoveryRequiredCommand command) {
+        if (status == OrderStatus.PAYMENT_RECOVERY_REQUIRED) {
+            if (Objects.equals(paymentReference, command.paymentReference())) return;
+            throw new IllegalStateException("Order already has another late payment reference");
+        }
+        if (status != OrderStatus.PAYMENT_FAILED && status != OrderStatus.CANCELLING
+                && status != OrderStatus.CANCELLED) {
+            throw new IllegalStateException("Late payment recovery requires a cancelling or cancelled order");
+        }
+        AggregateLifecycle.apply(new PaymentRecoveryRequiredEvent(orderId,
+                requiredText(command.paymentReference(), "Payment reference"),
+                requiredText(command.reason(), "Recovery reason"), requiredTime(command.occurredAt())));
     }
 
     @CommandHandler
@@ -128,13 +173,18 @@ public class OrderAggregate {
         status = event.status();
         totalAmount = event.totalAmount();
         currency = event.currency();
+        refundedAmount = 0;
+        refundIds = new HashSet<>();
     }
 
     @EventSourcingHandler
     public void on(StockReservedEvent ignored) { status = OrderStatus.STOCK_RESERVED; }
 
     @EventSourcingHandler
-    public void on(PaymentPendingEvent ignored) { status = OrderStatus.PAYMENT_PENDING; }
+    public void on(PaymentPendingEvent event) {
+        status = OrderStatus.PAYMENT_PENDING;
+        paymentUrl = event.paymentUrl();
+    }
 
     @EventSourcingHandler
     public void on(PaymentSucceededEvent event) {
@@ -144,6 +194,20 @@ public class OrderAggregate {
 
     @EventSourcingHandler
     public void on(PaymentFailedEvent ignored) { status = OrderStatus.PAYMENT_FAILED; }
+
+    @EventSourcingHandler
+    public void on(PaymentRefundedEvent event) {
+        refundedAmount = event.cumulativeRefundedAmount();
+        if (refundIds == null) refundIds = new HashSet<>();
+        refundIds.add(event.refundId());
+        if (event.fullyRefunded()) status = OrderStatus.REFUNDED;
+    }
+
+    @EventSourcingHandler
+    public void on(PaymentRecoveryRequiredEvent event) {
+        status = OrderStatus.PAYMENT_RECOVERY_REQUIRED;
+        paymentReference = event.paymentReference();
+    }
 
     @EventSourcingHandler
     public void on(OrderConfirmedEvent ignored) { status = OrderStatus.CONFIRMED; }

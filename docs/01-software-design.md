@@ -93,7 +93,8 @@ Không tách Customer Service ở MVP. Keycloak lưu identity; địa chỉ chec
 
 ### 3.5 Payment
 
-- MVP dùng provider sandbox qua adapter `PaymentGateway`; có `FakePaymentGateway` cho test.
+- MVP tích hợp trực tiếp VNPay sandbox qua adapter `PaymentGateway`; unit test mock port này,
+  không dùng fake provider trong runtime.
 - Không lưu PAN/CVV. Chỉ lưu provider reference, status, amount và metadata không nhạy cảm.
 - Webhook phải verify signature, chống replay và idempotent theo provider event ID.
 - Redirect success từ browser không phải bằng chứng thanh toán; webhook hoặc server-to-server verification mới quyết định.
@@ -341,8 +342,8 @@ Unique `(customer_id, idempotency_key)` và order number lookup. Order detail/hi
 ### Payment PostgreSQL
 
 ```text
-payments(id, order_id, provider, provider_payment_id?, amount,
-         currency, status, idempotency_key, version, created_at, updated_at)
+payments(id, order_id, provider, provider_txn_ref, provider_payment_id?, amount,
+         currency, status, payment_url, idempotency_key, version, created_at, updated_at)
 payment_attempts(id, payment_id, provider_event_id?, status,
                  failure_code?, safe_metadata_jsonb, created_at)
 refunds(id, payment_id, provider_refund_id?, amount, status,

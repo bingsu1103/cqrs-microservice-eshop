@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${PAYMENT_DB_URL:jdbc:postgresql://localhost:5436/payment}
+    username: ${PAYMENT_DB_USERNAME:payment}
+    password: ${PAYMENT_DB_PASSWORD:payment-local-only}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${PAYMENT_COMMAND_CONSUMER_GROUP_ID:payment-service-v1}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+
+server:
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+eshop:
+  payment:
+    command-consumer-enabled: ${PAYMENT_COMMAND_CONSUMER_ENABLED:false}
+    command-topic: ${PAYMENT_COMMANDS_TOPIC:eshop.payment.commands.v1}
+    event-topic: ${PAYMENT_EVENTS_TOPIC:eshop.payment.events.v1}
+    outbox-relay-enabled: ${PAYMENT_OUTBOX_RELAY_ENABLED:false}
+    outbox-fixed-delay: ${PAYMENT_OUTBOX_FIXED_DELAY:1000}
+    reconciliation-enabled: ${PAYMENT_RECONCILIATION_ENABLED:false}
+    reconciliation-fixed-delay: ${PAYMENT_RECONCILIATION_FIXED_DELAY:60000}
+    reconciliation-minimum-age: ${PAYMENT_RECONCILIATION_MINIMUM_AGE:PT5M}
+  security:
+    allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
+    required-audience: ${PAYMENT_REQUIRED_AUDIENCE:api-gateway}
+  vnpay:
+    pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+    api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+    tmn-code: ${VNPAY_TMN_CODE:}
+    hash-secret: ${VNPAY_HASH_SECRET:}
+    return-url: ${VNPAY_RETURN_URL:http://localhost:3000/payment/vnpay/return}
+    client-ip: ${VNPAY_CLIENT_IP:127.0.0.1}
+    payment-timeout: ${VNPAY_PAYMENT_TIMEOUT:PT15M}

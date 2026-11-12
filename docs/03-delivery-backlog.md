@@ -84,7 +84,8 @@ Mốc thời gian dưới đây là ước lượng cho một người làm part
 
 - Order aggregate/state machine, order snapshot, idempotent checkout;
 - Order Aggregate/Event Sourcing và Axon Saga persistence trong PostgreSQL;
-- Payment adapter + fake provider trước, sandbox provider sau;
+- Payment adapter + VNPay sandbox ngay từ implementation đầu tiên; test bằng mock port và
+  signed fixtures, không đưa fake provider vào runtime;
 - verify/idempotent webhook;
 - transactional outbox/inbox ở mọi participant;
 - compensation, timeout và manual recovery command;

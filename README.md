@@ -16,7 +16,7 @@ Phần mềm được hoàn thiện và kiểm thử bằng môi trường local
 
 ## Chạy local
 
-`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory/Order, MongoDB, Redis và
+`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory/Order/Payment, MongoDB, Redis và
 Keycloak. Kafka là profile tùy chọn vì các outbox relay mặc định đang tắt.
 
 ```bash
@@ -25,7 +25,8 @@ docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml --profile events up -d --wait
 ```
 
-Sau khi dependencies healthy, chạy các process ứng dụng ở năm terminal:
+Sau khi dependencies healthy, chạy các process ứng dụng ở sáu terminal. Payment cần credential
+VNPay sandbox được cấp riêng; không commit `VNPAY_HASH_SECRET`:
 
 ```bash
 CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
@@ -33,10 +34,15 @@ mvn -pl catalog-service spring-boot:run
 mvn -pl inventory-service spring-boot:run
 mvn -pl cart-service spring-boot:run
 mvn -pl order-service spring-boot:run
+VNPAY_TMN_CODE=your-sandbox-code \
+VNPAY_HASH_SECRET=your-sandbox-secret \
+PAYMENT_COMMAND_CONSUMER_ENABLED=true \
+PAYMENT_OUTBOX_RELAY_ENABLED=true \
+mvn -pl payment-service spring-boot:run
 mvn -pl api-gateway spring-boot:run
 ```
 
-Chạy UI/BFF ở terminal thứ sáu:
+Chạy UI/BFF ở terminal thứ bảy:
 
 ```bash
 APP_BASE_URL=http://localhost:3000 \

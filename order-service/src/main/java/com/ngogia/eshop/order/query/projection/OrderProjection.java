@@ -6,6 +6,8 @@ import com.ngogia.eshop.order.command.event.OrderConfirmedEvent;
 import com.ngogia.eshop.order.command.event.OrderPlacedEvent;
 import com.ngogia.eshop.order.command.event.PaymentFailedEvent;
 import com.ngogia.eshop.order.command.event.PaymentPendingEvent;
+import com.ngogia.eshop.order.command.event.PaymentRefundedEvent;
+import com.ngogia.eshop.order.command.event.PaymentRecoveryRequiredEvent;
 import com.ngogia.eshop.order.command.event.PaymentSucceededEvent;
 import com.ngogia.eshop.order.command.event.StockReservedEvent;
 import com.ngogia.eshop.order.query.data.OrderView;
@@ -39,43 +41,66 @@ public class OrderProjection {
         if (repository.existsById(event.orderId())) return;
         repository.save(new OrderView(event.orderId(), event.orderNumber(), event.customerId(), event.lines(),
                 event.shippingAddress(), event.subtotalAmount(), event.shippingFee(), event.discountAmount(),
-                event.totalAmount(), event.currency(), event.status(), null, null, null, sequence,
+                event.totalAmount(), event.currency(), event.status(), null, null, 0, null, null, null, sequence,
                 event.occurredAt(), event.occurredAt()));
     }
 
     @EventHandler
     public void on(StockReservedEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.STOCK_RESERVED, event.occurredAt(), null, null, null);
+        update(event.orderId(), sequence, OrderStatus.STOCK_RESERVED, event.occurredAt(), null, null, null, null);
     }
 
     @EventHandler
     public void on(PaymentPendingEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.PAYMENT_PENDING, event.occurredAt(), null, null, null);
+        update(event.orderId(), sequence, OrderStatus.PAYMENT_PENDING, event.occurredAt(), event.paymentUrl(), null,
+                null, null);
     }
 
     @EventHandler
     public void on(PaymentSucceededEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.PAID, event.occurredAt(), event.paymentReference(), null, null);
+        update(event.orderId(), sequence, OrderStatus.PAID, event.occurredAt(), null, event.paymentReference(), null,
+                null);
     }
 
     @EventHandler
     public void on(PaymentFailedEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.PAYMENT_FAILED, event.occurredAt(), null, event.reason(), null);
+        update(event.orderId(), sequence, OrderStatus.PAYMENT_FAILED, event.occurredAt(), null, null, event.reason(),
+                null);
+    }
+
+    @EventHandler
+    public void on(PaymentRefundedEvent event, @SequenceNumber long sequence) {
+        OrderView current = repository.findById(event.orderId())
+                .orElseThrow(() -> new IllegalStateException("Order projection is missing: " + event.orderId()));
+        if (current.aggregateVersion() >= sequence) return;
+        repository.save(new OrderView(current.orderId(), current.orderNumber(), current.customerId(),
+                current.lines(), current.shippingAddress(), current.subtotalAmount(), current.shippingFee(),
+                current.discountAmount(), current.totalAmount(), current.currency(),
+                event.fullyRefunded() ? OrderStatus.REFUNDED : current.status(), current.paymentUrl(),
+                current.paymentReference(), event.cumulativeRefundedAmount(), event.providerRefundId(),
+                current.failureReason(), current.cancellationReason(), sequence, current.createdAt(),
+                event.occurredAt()));
+    }
+
+    @EventHandler
+    public void on(PaymentRecoveryRequiredEvent event, @SequenceNumber long sequence) {
+        update(event.orderId(), sequence, OrderStatus.PAYMENT_RECOVERY_REQUIRED, event.occurredAt(), null,
+                event.paymentReference(), event.reason(), null);
     }
 
     @EventHandler
     public void on(OrderConfirmedEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.CONFIRMED, event.occurredAt(), null, null, null);
+        update(event.orderId(), sequence, OrderStatus.CONFIRMED, event.occurredAt(), null, null, null, null);
     }
 
     @EventHandler
     public void on(OrderCancellationStartedEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.CANCELLING, event.occurredAt(), null, null, event.reason());
+        update(event.orderId(), sequence, OrderStatus.CANCELLING, event.occurredAt(), null, null, null, event.reason());
     }
 
     @EventHandler
     public void on(OrderCancelledEvent event, @SequenceNumber long sequence) {
-        update(event.orderId(), sequence, OrderStatus.CANCELLED, event.occurredAt(), null, null, null);
+        update(event.orderId(), sequence, OrderStatus.CANCELLED, event.occurredAt(), null, null, null, null);
     }
 
     @QueryHandler
@@ -92,14 +117,16 @@ public class OrderProjection {
     }
 
     private void update(java.util.UUID orderId, long sequence, OrderStatus status, java.time.Instant updatedAt,
-                        String paymentReference, String failureReason, String cancellationReason) {
+                        String paymentUrl, String paymentReference, String failureReason, String cancellationReason) {
         OrderView current = repository.findById(orderId)
                 .orElseThrow(() -> new IllegalStateException("Order projection is missing: " + orderId));
         if (current.aggregateVersion() >= sequence) return;
         repository.save(new OrderView(current.orderId(), current.orderNumber(), current.customerId(),
                 current.lines(), current.shippingAddress(), current.subtotalAmount(), current.shippingFee(),
                 current.discountAmount(), current.totalAmount(), current.currency(), status,
+                paymentUrl == null ? current.paymentUrl() : paymentUrl,
                 paymentReference == null ? current.paymentReference() : paymentReference,
+                current.refundedAmount(), current.lastRefundReference(),
                 failureReason == null ? current.failureReason() : failureReason,
                 cancellationReason == null ? current.cancellationReason() : cancellationReason,
                 sequence, current.createdAt(), updatedAt));

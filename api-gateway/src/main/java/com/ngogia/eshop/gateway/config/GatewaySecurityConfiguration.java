@@ -43,10 +43,13 @@ public class GatewaySecurityConfiguration {
                         .pathMatchers(HttpMethod.GET, "/api/v1/catalog/**").permitAll()
                         .pathMatchers(HttpMethod.HEAD, "/api/v1/catalog/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/v1/inventory/skus/*/availability").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn").permitAll()
                         .pathMatchers("/api/v1/cart", "/api/v1/cart/**").authenticated()
                         .pathMatchers("/api/v1/orders", "/api/v1/orders/**").authenticated()
                         .pathMatchers("/api/v1/admin/inventory/**")
                         .hasAnyRole("INVENTORY_MANAGER", "ESHOP_ADMIN")
+                        .pathMatchers("/api/v1/admin/payments/**")
+                        .hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
                         .pathMatchers("/api/v1/inventory/reservations/**")
                         .hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
                         .pathMatchers("/api/v1/admin/products/**", "/api/v1/admin/brands/**",

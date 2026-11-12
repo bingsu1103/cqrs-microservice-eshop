@@ -43,7 +43,7 @@ class OrderSagaTest {
         verify(dispatcher).createPayment(ORDER_ID, 130_000, "VND");
 
         fixture.whenAggregate(ORDER_ID.toString())
-                .publishes(new PaymentPendingEvent(ORDER_ID, NOW.plusSeconds(2)))
+                .publishes(new PaymentPendingEvent(ORDER_ID, "https://pay", NOW.plusSeconds(2)))
                 .expectActiveSagas(1);
         fixture.whenAggregate(ORDER_ID.toString())
                 .publishes(new PaymentSucceededEvent(ORDER_ID, "pay-1", NOW.plusSeconds(3)))
@@ -61,7 +61,7 @@ class OrderSagaTest {
         fixture.registerResource(dispatcher);
         fixture.givenAggregate(ORDER_ID.toString()).published(
                 placed(), new StockReservedEvent(ORDER_ID, NOW.plusSeconds(1)),
-                new PaymentPendingEvent(ORDER_ID, NOW.plusSeconds(2)));
+                new PaymentPendingEvent(ORDER_ID, "https://pay", NOW.plusSeconds(2)));
 
         fixture.whenAggregate(ORDER_ID.toString()).publishes(
                         new OrderCancellationStartedEvent(ORDER_ID, "customer", NOW.plusSeconds(3)))
