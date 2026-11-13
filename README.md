@@ -10,6 +10,7 @@ Blueprint cho một cửa hàng thiết bị công nghệ (chuột, bàn phím, 
 4. [Infrastructure design](docs/02-infrastructure-design.md) — K3s, Istio, Jenkins, Argo CD, Docker Hub, S3 và observability.
 5. [Delivery backlog](docs/03-delivery-backlog.md) — các phase, đầu ra và tiêu chí hoàn thành.
 6. [Software release readiness](docs/software-release-readiness.md) — automated gate, tracing và sandbox-only evidence còn cần.
+7. [Frontend implementation plan](docs/frontend-implementation-plan.md) — Next.js, TanStack Query, API modules, cache, validation, forms, SEO, protected routes và quy trình chuẩn hóa output Stitch.
 
 ## Thứ tự thực hiện
 
