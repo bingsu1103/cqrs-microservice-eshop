@@ -23,6 +23,8 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    listener.observation-enabled: true
+    template.observation-enabled: true
     producer:
       acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -36,6 +38,10 @@ server:
   forward-headers-strategy: framework
 
 management:
+  otlp.metrics.export.enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}
+  tracing:
+    sampling.probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+    export.otlp.enabled: ${OTEL_EXPORT_ENABLED:false}
   endpoints:
     web:
       exposure:

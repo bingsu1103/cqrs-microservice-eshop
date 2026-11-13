@@ -100,7 +100,7 @@ public class CatalogProjectionRebuildService {
         return state;
     }
 
-    private void apply(ReplayState state, Object payload, long version) {
+    void apply(ReplayState state, Object payload, long version) {
         if (payload instanceof ProductCreatedEvent event) {
             state.products.put(event.productId(), new ProductView(
                     event.productId(), event.name(), event.slug(), event.description(), event.brandId(),
@@ -255,9 +255,17 @@ public class CatalogProjectionRebuildService {
         return skus.stream().mapToLong(ProductSku::priceAmount).max().orElse(0);
     }
 
-    private static final class ReplayState {
+    static final class ReplayState {
         private final Map<UUID, ProductView> products = new LinkedHashMap<>();
         private final Map<UUID, TaxonomyView> taxonomies = new LinkedHashMap<>();
         private long replayedEvents;
+
+        Map<UUID, ProductView> products() {
+            return products;
+        }
+
+        Map<UUID, TaxonomyView> taxonomies() {
+            return taxonomies;
+        }
     }
 }

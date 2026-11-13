@@ -9,6 +9,7 @@ Blueprint cho một cửa hàng thiết bị công nghệ (chuột, bàn phím, 
 3. [Service architecture conventions](docs/04-service-architecture-conventions.md) — template CQRS `command/query`, template MVC và data flow bắt buộc.
 4. [Infrastructure design](docs/02-infrastructure-design.md) — K3s, Istio, Jenkins, Argo CD, Docker Hub, S3 và observability.
 5. [Delivery backlog](docs/03-delivery-backlog.md) — các phase, đầu ra và tiêu chí hoàn thành.
+6. [Software release readiness](docs/software-release-readiness.md) — automated gate, tracing và sandbox-only evidence còn cần.
 
 ## Thứ tự thực hiện
 
@@ -74,6 +75,12 @@ Khi Order phát `PaymentPending`, mở `paymentUrl` để vào trang Hosted Fiel
 đi thẳng từ iframe đến Braintree; backend chỉ nhận payment method nonce. VNPay adapter vẫn còn
 trong source và có thể bật lại bằng `PAYMENT_PROVIDER=VNPAY`, nhưng không phải provider demo mặc định.
 Email demo không ra Internet; mở Mailpit tại `http://localhost:8025` để xem inbox sandbox.
+
+Chạy toàn bộ automated software gate (Docker/Testcontainers + backend coverage + frontend verify):
+
+```bash
+./scripts/verify-software.sh
+```
 
 Dừng dependencies nhưng giữ data bằng:
 
