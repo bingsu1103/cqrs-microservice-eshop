@@ -13,3 +13,17 @@ export const cartSchema = z.object({
 });
 
 export type Cart = z.infer<typeof cartSchema>;
+
+export const cartValidationSchema = z.object({
+  valid: z.boolean(),
+  cart: cartSchema,
+  issues: z.array(z.object({
+    productId: z.string().uuid().nullable(),
+    skuId: z.string().uuid().nullable(),
+    code: z.enum(["EMPTY_CART","PRODUCT_UNAVAILABLE","SKU_UNAVAILABLE","PRICE_CHANGED","INSUFFICIENT_STOCK","DOWNSTREAM_UNAVAILABLE"]),
+    detail: z.string(),
+  })),
+  validatedAt: z.string().datetime(),
+});
+
+export type CartValidation = z.infer<typeof cartValidationSchema>;
