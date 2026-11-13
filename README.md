@@ -16,8 +16,8 @@ Phần mềm được hoàn thiện và kiểm thử bằng môi trường local
 
 ## Chạy local
 
-`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory/Order/Payment, MongoDB, Redis và
-Keycloak. Kafka là profile tùy chọn vì các outbox relay mặc định đang tắt.
+`compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory/Order/Payment/Notification,
+MongoDB, Redis và Keycloak. Kafka là profile tùy chọn vì các consumer/outbox relay mặc định đang tắt.
 
 ```bash
 docker compose -f compose.local.yml up -d --wait
@@ -25,7 +25,7 @@ docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml --profile events up -d --wait
 ```
 
-Sau khi dependencies healthy, chạy các process ứng dụng ở sáu terminal. Payment mặc định dùng
+Sau khi dependencies healthy, chạy các process backend ở bảy terminal. Payment mặc định dùng
 Braintree Sandbox; lấy ba credential trong sandbox dashboard và chỉ đặt ở local environment,
 không commit chúng:
 
@@ -43,10 +43,11 @@ BRAINTREE_PRIVATE_KEY=your-sandbox-private-key \
 PAYMENT_COMMAND_CONSUMER_ENABLED=true \
 PAYMENT_OUTBOX_RELAY_ENABLED=true \
 mvn -pl payment-service spring-boot:run
+mvn -pl notification-service spring-boot:run
 mvn -pl api-gateway spring-boot:run
 ```
 
-Chạy UI/BFF ở terminal thứ bảy:
+Chạy UI/BFF ở terminal thứ tám:
 
 ```bash
 APP_BASE_URL=http://localhost:3000 \

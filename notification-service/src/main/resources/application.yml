@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5437/notification}
+    username: ${NOTIFICATION_DB_USERNAME:notification}
+    password: ${NOTIFICATION_DB_PASSWORD:notification-local-only}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+
+server:
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+
+eshop:
+  notification:
+    consumer-enabled: ${NOTIFICATION_CONSUMER_ENABLED:false}
+    worker-enabled: ${NOTIFICATION_WORKER_ENABLED:false}
+    order-topic: ${ORDER_EVENTS_TOPIC:eshop.order.events.v1}
+    payment-topic: ${PAYMENT_EVENTS_TOPIC:eshop.payment.events.v1}
+    consumer-group: ${NOTIFICATION_CONSUMER_GROUP:notification-service-v1}
+    dead-letter-topic: ${NOTIFICATION_DLT_TOPIC:eshop.notification.dlt.v1}
+    worker-fixed-delay: ${NOTIFICATION_WORKER_FIXED_DELAY:1000}
+    max-attempts: ${NOTIFICATION_MAX_ATTEMPTS:5}
+    retry-base-delay: ${NOTIFICATION_RETRY_BASE_DELAY:PT5S}
+    from: ${NOTIFICATION_FROM:no-reply@eshop.local}

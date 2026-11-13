@@ -66,6 +66,22 @@ services:
       timeout: 3s
       retries: 20
 
+  notification-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: notification-local-only
+    ports:
+      - "5437:5432"
+    volumes:
+      - notification-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification -d notification"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   mongodb:
     image: mongo:7.0
     ports:
@@ -126,6 +142,7 @@ volumes:
   inventory-postgres-data:
   order-postgres-data:
   payment-postgres-data:
+  notification-postgres-data:
   mongodb-data:
   redis-data:
   keycloak-data:
