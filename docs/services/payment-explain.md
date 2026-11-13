@@ -40,7 +40,7 @@ payment đã `SUCCEEDED` trả cùng transaction ID.
 reference, amount và dedup SHA-256 canonical payload. Braintree là mặc định runtime; không có fake
 provider trong runtime.
 
-### QUERYDR và refund của VNPay
+### Provider query và refund
 
 Hai admin endpoint yêu cầu JWT role `ORDER_MANAGER` hoặc `ESHOP_ADMIN` ở cả Gateway và
 Payment Service:
@@ -50,15 +50,18 @@ Payment Service:
   operator điều tra, chưa tự reconcile local state;
 - `POST /api/v1/admin/payments/{paymentId}/refunds` yêu cầu `Idempotency-Key`, số tiền dương và
   lý do. Service khóa payment, trừ tổng refund `PENDING/SUCCEEDED`, tự chọn full refund `02`
-  hoặc partial refund `03`, rồi gọi trực tiếp VNPay transaction API.
+  hoặc partial refund `03`, rồi gọi adapter theo provider đã lưu trên payment. VNPay dùng
+  transaction API; Braintree dùng `Transaction.refund` với `apiRequestKey` ổn định.
 
 Refund state machine là `PENDING → SUCCEEDED|FAILED`. Payment tạm chuyển
 `SUCCEEDED → REFUND_PENDING`; partial refund thành công trả payment về `SUCCEEDED` để có thể
 hoàn phần còn lại, còn đủ tổng tiền thì chuyển `REFUNDED`. Response đang xử lý hoặc code `94`
 được giữ `PENDING` vì kết quả chưa chắc chắn. Retry cùng idempotency key dùng lại refund và
-`vnp_RequestId`, tránh phát sinh yêu cầu hoàn tiền thứ hai.
+provider request key, tránh phát sinh yêu cầu hoàn tiền thứ hai. Braintree chỉ cho refund khi sale
+đã settling/settled; provider rejection kết thúc attempt ở `FAILED`, còn exception mạng/SDK giữ
+`PENDING` để retry cùng request key.
 
-### Reconciliation VNPay và Order integration
+### Reconciliation và Order integration
 
 Scheduler mặc định tắt và xử lý batch tối đa 50 bản ghi đã cũ hơn ngưỡng cấu hình:
 
@@ -66,6 +69,10 @@ Scheduler mặc định tắt và xử lý batch tối đa 50 bản ghi đã cũ
   `PaymentSucceeded`, còn status terminal `02/04/07/09` phát `PaymentFailed`;
 - refund `PENDING` gửi lại đúng refund request với `vnp_RequestId` cũ. Cách này giữ correlation
   chính xác giữa nhiều partial refund, thay vì dùng QUERYDR theo `vnp_TxnRef` để đoán refund `03`;
+- payment Braintree `PENDING` tìm sale theo `orderId` và amount. Accepted/settling/settled được
+  hoàn tất local, terminal decline được đánh dấu failed, còn không tìm thấy/nhiều kết quả/trạng
+  thái chuyển tiếp vẫn giữ pending;
+- refund Braintree `PENDING` gọi lại `Transaction.refund` với cùng `apiRequestKey`;
 - lỗi mạng hoặc kết quả chưa chắc chắn vẫn giữ `PENDING` cho vòng sau.
 
 Refund `SUCCEEDED` ghi `PaymentRefunded` vào transactional outbox. Order consumer chuyển event
@@ -81,5 +88,4 @@ reference để operator xử lý. Không tự động refund chỉ vì timeout 
 
 - sandbox E2E thật với credential chỉ lưu local và thẻ test Braintree;
 - xác nhận sandbox merchant account VND;
-- Braintree refund/reconciliation;
 - full Order–Inventory–Payment Kafka E2E và failure drills.

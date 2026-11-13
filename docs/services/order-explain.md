@@ -167,10 +167,10 @@ container test pass từ lần chạy bị skip.
 ## 10. Phần chưa hoàn tất để Order đạt DONE
 
 - Inventory chưa consume batch workflow command và phát result event cấp order;
-- Payment Service đã có Braintree Sandbox Hosted Fields/sale làm demo mặc định; VNPay signed URL,
-  verified/idempotent IPN, QUERYDR, refund, reconciliation, `PaymentRefunded` Kafka outbox và
-  late-success recovery vẫn được giữ như adapter tùy chọn
-  sang `PAYMENT_RECOVERY_REQUIRED`; còn sandbox E2E với merchant credential thật;
+- Payment Service đã có Braintree Sandbox Hosted Fields/sale/refund làm demo mặc định;
+  `PaymentRefunded` Kafka outbox dùng chung cho các provider. VNPay signed URL, verified/idempotent
+  IPN, QUERYDR, refund, reconciliation và late-success recovery vẫn được giữ như adapter tùy chọn;
+  còn sandbox E2E với merchant credential thật;
 - chưa có Saga deadline/timeout và manual recovery API/runbook;
 - chưa có shadow rebuild/swap job cho Order Mongo projection;
 - chưa chạy full Kafka happy path/compensation E2E qua ba service.

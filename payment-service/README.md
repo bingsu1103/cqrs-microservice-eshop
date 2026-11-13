@@ -44,12 +44,25 @@ mvn -pl payment-service verify
 ## Adapter VNPay được giữ lại
 
 Khi `PAYMENT_PROVIDER=VNPAY`, luồng signed URL, IPN, QUERYDR, refund, reconciliation và
-late-success recovery cũ hoạt động như trước. Admin query/refund và reconciliation hiện chỉ nhận
-payment có provider `VNPAY`, nên không thể gọi nhầm API VNPay cho payment Braintree.
+late-success recovery cũ hoạt động như trước. Admin provider-query chỉ nhận payment VNPay.
+Reconciliation và admin refund tự chọn adapter theo provider đã lưu trên payment, nên cả giao dịch
+VNPay cũ và Braintree mới đều dùng chung state machine/idempotency contract.
+
+## Refund Braintree
+
+`POST /api/v1/admin/payments/{paymentId}/refunds` hỗ trợ full/partial refund Braintree bằng
+`Transaction.refund`, truyền `apiRequestKey` ổn định từ refund record để provider deduplicate retry.
+Braintree chỉ chấp nhận refund sau khi sale ở trạng thái settling/settled; yêu cầu quá sớm bị đánh
+dấu `FAILED` và operator có thể gửi yêu cầu mới sau khi settlement tiến triển. Refund thành công
+vẫn phát `PaymentRefunded` qua transactional outbox như VNPay.
+
+Reconciliation tìm sale Braintree theo `orderId` và amount để phục hồi response bị mất. Trạng thái
+được provider chấp nhận phát `PaymentSucceeded`, trạng thái từ chối terminal phát `PaymentFailed`,
+còn không tìm thấy/nhiều kết quả/trạng thái chuyển tiếp vẫn để `PENDING`. Refund pending được gửi
+lại với đúng `apiRequestKey`, nên retry không tạo refund mới.
 
 ## Chưa hoàn tất
 
 - chạy sandbox E2E với credential chỉ lưu local và một thẻ test Braintree;
 - xác nhận hoặc tạo sandbox merchant account hỗ trợ VND rồi cấu hình `BRAINTREE_MERCHANT_ACCOUNT_ID`;
-- refund/reconciliation riêng cho Braintree;
 - full Order–Inventory–Payment Kafka E2E và failure drills.

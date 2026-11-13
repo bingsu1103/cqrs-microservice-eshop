@@ -2,9 +2,12 @@ package com.ngogia.eshop.payment.gateway;
 
 import com.braintreegateway.BraintreeGateway;
 import com.braintreegateway.ClientTokenGateway;
+import com.braintreegateway.ResourceCollection;
 import com.braintreegateway.Result;
 import com.braintreegateway.Transaction;
 import com.braintreegateway.TransactionGateway;
+import com.braintreegateway.TransactionRefundRequest;
+import com.braintreegateway.TransactionSearchRequest;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -58,5 +61,92 @@ class BraintreeSdkClientTest {
         when(gateway.clientToken()).thenThrow(new IllegalStateException("offline"));
         assertThatThrownBy(client::generateClientToken)
                 .isInstanceOf(PaymentProviderException.class).hasMessageContaining("token");
+    }
+
+    @Test
+    void mapsSuccessfulAndRejectedRefunds() {
+        TransactionGateway transactions = mock(TransactionGateway.class);
+        @SuppressWarnings("unchecked") Result<Transaction> success = mock(Result.class);
+        @SuppressWarnings("unchecked") Result<Transaction> rejected = mock(Result.class);
+        Transaction refund = mock(Transaction.class);
+        when(gateway.transaction()).thenReturn(transactions);
+        when(transactions.refund(org.mockito.ArgumentMatchers.eq("sale-1"),
+                any(TransactionRefundRequest.class))).thenReturn(success, rejected);
+        when(success.isSuccess()).thenReturn(true);
+        when(success.getTarget()).thenReturn(refund);
+        when(refund.getId()).thenReturn("refund-1");
+        when(rejected.isSuccess()).thenReturn(false);
+        when(rejected.getMessage()).thenReturn("not settled");
+        var client = new BraintreeSdkClient(gateway, "");
+
+        assertThat(client.refund("sale-1", BigDecimal.TEN, "refund-key"))
+                .isEqualTo(new BraintreeRefundResult(true, "refund-1", null));
+        assertThat(client.refund("sale-1", BigDecimal.TEN, "refund-key"))
+                .isEqualTo(new BraintreeRefundResult(false, null, "not settled"));
+    }
+
+    @Test
+    void wrapsRefundProviderFailure() {
+        TransactionGateway transactions = mock(TransactionGateway.class);
+        when(gateway.transaction()).thenReturn(transactions);
+        when(transactions.refund(org.mockito.ArgumentMatchers.eq("sale-1"),
+                any(TransactionRefundRequest.class))).thenThrow(new IllegalStateException("offline"));
+
+        assertThatThrownBy(() -> new BraintreeSdkClient(gateway, "")
+                .refund("sale-1", BigDecimal.TEN, "refund-key"))
+                .isInstanceOf(PaymentProviderException.class).hasMessageContaining("refund");
+    }
+
+    @Test
+    void findsAndMapsBraintreeSaleStatus() {
+        TransactionGateway transactions = mock(TransactionGateway.class);
+        @SuppressWarnings("unchecked") ResourceCollection<Transaction> matches = mock(ResourceCollection.class);
+        Transaction transaction = mock(Transaction.class);
+        when(gateway.transaction()).thenReturn(transactions);
+        when(transactions.search(any(TransactionSearchRequest.class))).thenReturn(matches);
+        when(matches.iterator()).thenAnswer(ignored -> java.util.List.of(transaction).iterator());
+        when(transaction.getType()).thenReturn(Transaction.Type.SALE);
+        when(transaction.getAmount()).thenReturn(BigDecimal.valueOf(50_000));
+        when(transaction.getStatus()).thenReturn(Transaction.Status.SETTLING);
+        when(transaction.getId()).thenReturn("sale-1");
+
+        assertThat(new BraintreeSdkClient(gateway, "").findSale("order-1", BigDecimal.valueOf(50_000)))
+                .isEqualTo(new BraintreeTransactionResult(
+                        BraintreeTransactionResult.State.SUCCEEDED, "sale-1", "SETTLING"));
+
+        when(transaction.getStatus()).thenReturn(Transaction.Status.PROCESSOR_DECLINED);
+        assertThat(new BraintreeSdkClient(gateway, "").findSale("order-1", BigDecimal.valueOf(50_000)).state())
+                .isEqualTo(BraintreeTransactionResult.State.FAILED);
+    }
+
+    @Test
+    void keepsMissingAmbiguousAndProviderFailedLookupsNonTerminal() {
+        TransactionGateway transactions = mock(TransactionGateway.class);
+        @SuppressWarnings("unchecked") ResourceCollection<Transaction> matches = mock(ResourceCollection.class);
+        Transaction first = matchingSale("sale-1");
+        Transaction second = matchingSale("sale-2");
+        when(gateway.transaction()).thenReturn(transactions);
+        when(transactions.search(any(TransactionSearchRequest.class))).thenReturn(matches);
+        when(matches.iterator()).thenReturn(java.util.List.<Transaction>of().iterator(),
+                java.util.List.of(first, second).iterator());
+        var client = new BraintreeSdkClient(gateway, "");
+
+        assertThat(client.findSale("order-1", BigDecimal.TEN).state())
+                .isEqualTo(BraintreeTransactionResult.State.NOT_FOUND);
+        assertThat(client.findSale("order-1", BigDecimal.TEN).state())
+                .isEqualTo(BraintreeTransactionResult.State.PENDING);
+
+        when(transactions.search(any(TransactionSearchRequest.class)))
+                .thenThrow(new IllegalStateException("offline"));
+        assertThatThrownBy(() -> client.findSale("order-1", BigDecimal.TEN))
+                .isInstanceOf(PaymentProviderException.class).hasMessageContaining("lookup");
+    }
+
+    private static Transaction matchingSale(String id) {
+        Transaction transaction = mock(Transaction.class);
+        when(transaction.getType()).thenReturn(Transaction.Type.SALE);
+        when(transaction.getAmount()).thenReturn(BigDecimal.TEN);
+        when(transaction.getId()).thenReturn(id);
+        return transaction;
     }
 }

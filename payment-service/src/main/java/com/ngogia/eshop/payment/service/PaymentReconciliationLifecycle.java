@@ -3,6 +3,7 @@ package com.ngogia.eshop.payment.service;
 import com.ngogia.eshop.payment.domain.PaymentStatus;
 import com.ngogia.eshop.payment.event.PaymentIntegrationEventV1;
 import com.ngogia.eshop.payment.event.PaymentOutboxService;
+import com.ngogia.eshop.payment.gateway.BraintreeTransactionResult;
 import com.ngogia.eshop.payment.gateway.VnpayTransactionResult;
 import com.ngogia.eshop.payment.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,24 @@ public class PaymentReconciliationLifecycle {
             outbox.append(event("PaymentFailed", paymentId, payment.getIdempotencyKey(), now,
                     Map.of("orderId", payment.getOrderId(),
                             "reason", "VNPAY transaction status " + result.transactionStatus())));
+        }
+    }
+
+    @Transactional
+    public void apply(UUID paymentId, BraintreeTransactionResult result) {
+        var payment = payments.findByIdForUpdate(paymentId).orElseThrow(() -> new PaymentNotFound(paymentId));
+        if (payment.getStatus() != PaymentStatus.PENDING) return;
+        var now = clock.instant();
+        if (result.state() == BraintreeTransactionResult.State.SUCCEEDED
+                && result.transactionId() != null && !result.transactionId().isBlank()) {
+            payment.succeed(result.transactionId(), now);
+            outbox.append(event("PaymentSucceeded", paymentId, payment.getIdempotencyKey(), now,
+                    Map.of("orderId", payment.getOrderId(), "paymentReference", result.transactionId())));
+        } else if (result.state() == BraintreeTransactionResult.State.FAILED) {
+            payment.fail("BRAINTREE_" + result.detail(), now);
+            outbox.append(event("PaymentFailed", paymentId, payment.getIdempotencyKey(), now,
+                    Map.of("orderId", payment.getOrderId(),
+                            "reason", "Braintree transaction status " + result.detail())));
         }
     }
 

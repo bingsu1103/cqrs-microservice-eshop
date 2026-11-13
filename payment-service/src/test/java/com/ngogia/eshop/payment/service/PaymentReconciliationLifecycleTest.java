@@ -4,6 +4,7 @@ import com.ngogia.eshop.payment.domain.Payment;
 import com.ngogia.eshop.payment.domain.PaymentStatus;
 import com.ngogia.eshop.payment.event.PaymentIntegrationEventV1;
 import com.ngogia.eshop.payment.event.PaymentOutboxService;
+import com.ngogia.eshop.payment.gateway.BraintreeTransactionResult;
 import com.ngogia.eshop.payment.gateway.VnpayTransactionResult;
 import com.ngogia.eshop.payment.repository.PaymentRepository;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,27 @@ class PaymentReconciliationLifecycleTest {
         when(payments.findByIdForUpdate(payment.getId())).thenReturn(Optional.of(payment));
         lifecycle.apply(payment.getId(), result("00", "00", "01", "vnp-1"));
         verifyNoInteractions(outbox);
+    }
+
+    @Test
+    void appliesBraintreeSuccessFailureAndKeepsUncertainStatePending() {
+        Payment success = pending();
+        when(payments.findByIdForUpdate(success.getId())).thenReturn(Optional.of(success));
+        lifecycle.apply(success.getId(), new BraintreeTransactionResult(
+                BraintreeTransactionResult.State.SUCCEEDED, "bt-sale-1", "SETTLING"));
+        assertThat(success.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
+
+        Payment failed = pending();
+        when(payments.findByIdForUpdate(failed.getId())).thenReturn(Optional.of(failed));
+        lifecycle.apply(failed.getId(), new BraintreeTransactionResult(
+                BraintreeTransactionResult.State.FAILED, "bt-sale-2", "PROCESSOR_DECLINED"));
+        assertThat(failed.getStatus()).isEqualTo(PaymentStatus.FAILED);
+
+        Payment uncertain = pending();
+        when(payments.findByIdForUpdate(uncertain.getId())).thenReturn(Optional.of(uncertain));
+        lifecycle.apply(uncertain.getId(), new BraintreeTransactionResult(
+                BraintreeTransactionResult.State.NOT_FOUND, null, "not found"));
+        assertThat(uncertain.getStatus()).isEqualTo(PaymentStatus.PENDING);
     }
 
     private Payment pending() {

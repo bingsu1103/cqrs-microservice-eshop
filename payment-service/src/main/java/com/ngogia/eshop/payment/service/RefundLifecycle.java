@@ -4,6 +4,7 @@ import com.ngogia.eshop.payment.domain.Payment;
 import com.ngogia.eshop.payment.domain.PaymentStatus;
 import com.ngogia.eshop.payment.domain.Refund;
 import com.ngogia.eshop.payment.domain.RefundStatus;
+import com.ngogia.eshop.payment.gateway.BraintreeRefundResult;
 import com.ngogia.eshop.payment.gateway.VnpayTransactionResult;
 import com.ngogia.eshop.payment.event.PaymentIntegrationEventV1;
 import com.ngogia.eshop.payment.event.PaymentOutboxService;
@@ -41,12 +42,12 @@ public class RefundLifecycle {
                 throw new RefundConflict("Idempotency key was already used for another refund request");
             }
             Payment payment = payments.findById(paymentId).orElseThrow(() -> new PaymentNotFound(paymentId));
-            requireVnpay(payment);
+            requireSupportedProvider(payment);
             return new PreparedRefund(payment, existing, false);
         }
 
         Payment payment = payments.findByIdForUpdate(paymentId).orElseThrow(() -> new PaymentNotFound(paymentId));
-        requireVnpay(payment);
+        requireSupportedProvider(payment);
         existing = refunds.findByIdempotencyKey(idempotencyKey).orElse(null);
         if (existing != null) {
             if (!existing.getPaymentId().equals(paymentId) || existing.getAmount() != amount) {
@@ -86,6 +87,22 @@ public class RefundLifecycle {
         return refund;
     }
 
+    @Transactional
+    public Refund apply(UUID refundId, BraintreeRefundResult result) {
+        Refund refund = refunds.findByIdForUpdate(refundId)
+                .orElseThrow(() -> new IllegalStateException("Refund disappeared: " + refundId));
+        if (refund.getStatus() != RefundStatus.PENDING) return refund;
+        Payment payment = payments.findByIdForUpdate(refund.getPaymentId())
+                .orElseThrow(() -> new PaymentNotFound(refund.getPaymentId()));
+
+        if (result.successful()) {
+            complete(refund, payment, result.refundTransactionId(), "BRAINTREE_OK");
+        } else {
+            fail(refund, payment, "BRAINTREE_REJECTED");
+        }
+        return refund;
+    }
+
     private void complete(Refund refund, Payment payment, String providerRefundId, String responseCode) {
         refund.succeed(providerRefundId, responseCode, clock.instant());
         long totalRefunded = refunds.sumAmountByPaymentIdAndStatuses(payment.getId(),
@@ -105,8 +122,8 @@ public class RefundLifecycle {
         payment.failRefund(clock.instant());
     }
 
-    private static void requireVnpay(Payment payment) {
-        if (!"VNPAY".equals(payment.getProvider())) {
+    private static void requireSupportedProvider(Payment payment) {
+        if (!"VNPAY".equals(payment.getProvider()) && !"BRAINTREE".equals(payment.getProvider())) {
             throw new RefundConflict("Refunds are not implemented for " + payment.getProvider() + " payments");
         }
     }

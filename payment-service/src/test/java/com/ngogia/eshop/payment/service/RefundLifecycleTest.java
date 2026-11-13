@@ -4,6 +4,7 @@ import com.ngogia.eshop.payment.domain.Payment;
 import com.ngogia.eshop.payment.domain.PaymentStatus;
 import com.ngogia.eshop.payment.domain.Refund;
 import com.ngogia.eshop.payment.domain.RefundStatus;
+import com.ngogia.eshop.payment.gateway.BraintreeRefundResult;
 import com.ngogia.eshop.payment.gateway.VnpayTransactionResult;
 import com.ngogia.eshop.payment.repository.PaymentRepository;
 import com.ngogia.eshop.payment.repository.RefundRepository;
@@ -133,6 +134,36 @@ class RefundLifecycleTest {
         processing.succeed("r1", "00", NOW);
         assertThat(lifecycle.apply(processing.getId(),
                 new VnpayTransactionResult("response-5", "95", "late", "09", "r1", "03"))).isSameAs(processing);
+    }
+
+    @Test
+    void appliesBraintreeSuccessAndRejection() {
+        Refund success = refund(10_000, "bt-success");
+        Payment partiallyRefunded = succeededPayment();
+        partiallyRefunded.beginRefund(NOW);
+        when(refunds.findByIdForUpdate(success.getId())).thenReturn(Optional.of(success));
+        when(payments.findByIdForUpdate(PAYMENT_ID)).thenReturn(Optional.of(partiallyRefunded));
+        when(refunds.sumAmountByPaymentIdAndStatuses(org.mockito.ArgumentMatchers.eq(PAYMENT_ID), any()))
+                .thenReturn(10_000L);
+
+        lifecycle.apply(success.getId(), new BraintreeRefundResult(true, "bt-refund-1", null));
+
+        assertThat(success.getStatus()).isEqualTo(RefundStatus.SUCCEEDED);
+        assertThat(success.getProviderRefundId()).isEqualTo("bt-refund-1");
+        assertThat(success.getResponseCode()).isEqualTo("BRAINTREE_OK");
+        assertThat(partiallyRefunded.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
+
+        Refund failed = refund(10_000, "bt-failed");
+        Payment restored = succeededPayment();
+        restored.beginRefund(NOW);
+        when(refunds.findByIdForUpdate(failed.getId())).thenReturn(Optional.of(failed));
+        when(payments.findByIdForUpdate(PAYMENT_ID)).thenReturn(Optional.of(restored));
+
+        lifecycle.apply(failed.getId(), new BraintreeRefundResult(false, null, "not settled"));
+
+        assertThat(failed.getStatus()).isEqualTo(RefundStatus.FAILED);
+        assertThat(failed.getResponseCode()).isEqualTo("BRAINTREE_REJECTED");
+        assertThat(restored.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
     }
 
     private Payment succeededPayment() {
