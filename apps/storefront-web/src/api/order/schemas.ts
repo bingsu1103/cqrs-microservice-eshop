@@ -15,3 +15,13 @@ export type ShippingAddress=z.infer<typeof shippingAddressSchema>;
 
 export const orderCommandResponseSchema=z.object({orderId:z.string().uuid(),idempotentReplay:z.boolean()});
 export type OrderCommandResponse=z.infer<typeof orderCommandResponseSchema>;
+
+export const orderStatusSchema=z.enum(["PENDING","STOCK_RESERVED","PAYMENT_PENDING","PAID","CONFIRMED","CANCELLING","CANCELLED","PAYMENT_FAILED","REFUNDED","PAYMENT_RECOVERY_REQUIRED"]);
+const orderLineSchema=z.object({productId:z.string().uuid(),skuId:z.string().uuid(),productName:z.string(),skuCode:z.string(),optionValues:z.record(z.string(),z.string()),unitPrice:z.number().int().nonnegative(),currency:z.literal("VND"),quantity:z.number().int().positive()});
+export const orderSchema=z.object({
+ orderId:z.string().uuid(),orderNumber:z.string(),lines:z.array(orderLineSchema),shippingAddress:shippingAddressSchema,
+ subtotalAmount:z.number().int().nonnegative(),shippingFee:z.number().int().nonnegative(),discountAmount:z.number().int().nonnegative(),totalAmount:z.number().int().nonnegative(),currency:z.literal("VND"),status:orderStatusSchema,
+ paymentUrl:z.string().nullable(),paymentReference:z.string().nullable(),refundedAmount:z.number().int().nonnegative(),lastRefundReference:z.string().nullable(),failureReason:z.string().nullable(),cancellationReason:z.string().nullable(),version:z.number().int().nonnegative(),createdAt:z.string().datetime(),updatedAt:z.string().datetime(),
+});
+export const orderPageSchema=z.object({content:z.array(orderSchema),page:z.number().int().nonnegative(),size:z.number().int().positive(),totalElements:z.number().int().nonnegative(),totalPages:z.number().int().nonnegative()});
+export type Order=z.infer<typeof orderSchema>;

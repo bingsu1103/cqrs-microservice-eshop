@@ -1,0 +1,15 @@
+"use client";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { orderApi,orderKeys } from "@/api/order/mutations";
+import type { Order } from "@/api/order/schemas";
+import { AccountShell } from "@/components/account/account-shell";
+import { OrderStatus } from "@/components/order/order-status";
+import { formatDateTime,formatMoney } from "@/lib/format";
+import { ApiError } from "@/api/core/problem";
+
+type Tab="ALL"|"PROCESSING"|"PAYMENT"|"DONE"|"CANCELLED"|"REFUNDED";
+const tabs:[Tab,string][]=[["ALL","Tất cả"],["PROCESSING","Đang xử lý"],["PAYMENT","Chờ thanh toán"],["DONE","Hoàn tất"],["CANCELLED","Đã hủy"],["REFUNDED","Hoàn tiền"]];
+function matches(order:Order,tab:Tab){if(tab==="ALL")return true;if(tab==="PROCESSING")return ["PENDING","STOCK_RESERVED","PAID","CANCELLING"].includes(order.status);if(tab==="PAYMENT")return ["PAYMENT_PENDING","PAYMENT_FAILED","PAYMENT_RECOVERY_REQUIRED"].includes(order.status);if(tab==="DONE")return order.status==="CONFIRMED";if(tab==="CANCELLED")return order.status==="CANCELLED";return order.status==="REFUNDED"}
+export function OrdersScreen(){const [tab,setTab]=useState<Tab>("ALL");const orders=useQuery({queryKey:orderKeys.list(),queryFn:()=>orderApi.list()});if(orders.isError&&orders.error instanceof ApiError&&orders.error.status===401)return <AccountShell active="orders"><div className="cart-gate"><h1>Đăng nhập để xem đơn hàng</h1><Link className="button primary" href="/api/auth/login?returnTo=/tai-khoan/don-hang">Đăng nhập</Link></div></AccountShell>;const filtered=orders.data?.content.filter(order=>matches(order,tab))??[];return <AccountShell active="orders"><header className="account-heading"><div><p className="eyebrow">Lịch sử mua hàng</p><h1>Đơn hàng của tôi</h1></div></header><div className="order-tabs" role="tablist">{tabs.map(([value,label])=><button role="tab" aria-selected={tab===value} className={tab===value?"active":""} onClick={()=>setTab(value)} key={value}>{label}</button>)}</div>{orders.isPending?<div className="skeleton cart-summary-skeleton"/>:orders.isError?<div className="checkout-alert danger">Chưa thể tải đơn hàng. <button onClick={()=>void orders.refetch()}>Thử lại</button></div>:filtered.length===0?<div className="account-empty"><h2>Chưa có đơn hàng trong nhóm này</h2><Link className="button primary" href="/san-pham">Khám phá sản phẩm</Link></div>:<div className="orders-list">{filtered.map(order=><article className="order-row" key={order.orderId}><div><strong>{order.orderNumber}</strong><span>{formatDateTime(order.createdAt)}</span></div><div className="order-thumbs">{order.lines.slice(0,3).map(line=><span title={line.productName} key={line.skuId}>TECH</span>)}</div><div><span>{order.lines.reduce((sum,line)=>sum+line.quantity,0)} sản phẩm</span><strong>{formatMoney(order.totalAmount)}</strong></div><OrderStatus status={order.status}/><Link className="button secondary" href={`/tai-khoan/don-hang/${order.orderId}`}>Xem chi tiết</Link></article>)}</div>}</AccountShell>}

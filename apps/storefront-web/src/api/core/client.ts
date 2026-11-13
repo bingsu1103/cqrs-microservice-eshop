@@ -38,7 +38,7 @@ async function readError(response: Response): Promise<ApiError> {
   const raw: unknown = await response.json().catch(() => undefined);
   const parsed = problemDetailsSchema.safeParse(raw);
   const problem = parsed.success ? parsed.data : undefined;
-  const message = problem?.detail ?? problem?.title ?? "Không thể hoàn tất yêu cầu. Vui lòng thử lại.";
+  const message = problem?.detail ?? problem?.title ?? (problem?.error === "unauthenticated" ? "Bạn cần đăng nhập để tiếp tục." : "Không thể hoàn tất yêu cầu. Vui lòng thử lại.");
   return new ApiError(message, response.status, problem, correlationId);
 }
 
