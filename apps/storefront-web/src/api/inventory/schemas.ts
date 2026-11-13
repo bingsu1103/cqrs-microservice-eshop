@@ -10,3 +10,5 @@ export const inventoryAvailabilitySchema = z.object({
 });
 
 export type InventoryAvailability = z.infer<typeof inventoryAvailabilitySchema>;
+export const stockAdjustmentSchema = z.object({ ledgerId: z.string().uuid(), skuId: z.string().uuid(), delta: z.number().int(), onHand: z.number().int().nonnegative(), reserved: z.number().int().nonnegative(), available: z.number().int(), correlationId: z.string().uuid(), occurredAt: z.string().datetime() });
+export const stockLedgerSchema = z.object({ ledgerId: z.string().uuid(), skuId: z.string().uuid(), reservationId: z.string().uuid().nullable(), operation: z.enum(["ADJUST", "RESERVE", "RELEASE", "CONFIRM"]), deltaOnHand: z.number().int(), deltaReserved: z.number().int(), onHandAfter: z.number().int(), reservedAfter: z.number().int(), reason: z.string(), actorId: z.string(), correlationId: z.string().uuid(), occurredAt: z.string().datetime() });

@@ -15,6 +15,7 @@ export const productFormSchema = z.object({
 export type ProductFormValues = z.infer<typeof productFormSchema>;
 const commandResponseSchema = z.object({ productId: z.string().uuid() });
 const uploadResponseSchema = z.object({ objectKey: z.string(), uploadUrl: z.string().url(), requiredHeaders: z.record(z.string(), z.string()), expiresAt: z.string().datetime() });
+const rebuildResponseSchema = z.object({ products: z.number().int().nonnegative(), taxonomies: z.number().int().nonnegative(), replayedEvents: z.number().int().nonnegative() });
 
 function attributes(values: ProductFormValues) { return Object.fromEntries(values.attributes.filter((item) => item.key).map((item) => [item.key, item.value])); }
 function skuValues(values: ProductFormValues) { return values.skus.map((sku) => ({ ...(sku.skuId ? { skuId: sku.skuId } : {}), code: sku.code, optionValues: sku.optionName ? { [sku.optionName]: sku.optionValue } : {}, priceAmount: sku.priceAmount })); }
@@ -25,4 +26,8 @@ export const catalogCommands = {
   productById: (id: string) => apiRequest({ path: `/api/v1/catalog/products/${encodeURIComponent(id)}`, schema: productSchema }),
   createUpload: (id: string, input: { contentType: string; contentLength: number }) => apiRequest({ path: `/api/v1/admin/products/${encodeURIComponent(id)}/media/upload-url`, method: "POST", body: input, schema: uploadResponseSchema }),
   setMedia: (id: string, media: Array<{ objectKey: string; altText: string; sortOrder: number }>) => apiRequest({ path: `/api/v1/admin/products/${encodeURIComponent(id)}/media`, method: "PUT", body: { media }, schema: commandResponseSchema }),
+  createTaxonomy: (kind: "brands" | "categories", input: { name: string; slug: string }) => apiRequest({ path: `/api/v1/admin/${kind}`, method: "POST", body: input, schema: commandResponseSchema }),
+  updateTaxonomy: (kind: "brands" | "categories", id: string, name: string) => apiRequest({ path: `/api/v1/admin/${kind}/${encodeURIComponent(id)}`, method: "PUT", body: { name }, schema: commandResponseSchema }),
+  changeTaxonomyStatus: (kind: "brands" | "categories", id: string, status: "DRAFT" | "ACTIVE" | "ARCHIVED") => apiRequest({ path: `/api/v1/admin/${kind}/${encodeURIComponent(id)}/status`, method: "PATCH", body: { status }, schema: commandResponseSchema }),
+  rebuildProjection: () => apiRequest({ path: "/api/v1/admin/catalog/projections/rebuild", method: "POST", schema: rebuildResponseSchema, timeoutMs: 60_000 }),
 };

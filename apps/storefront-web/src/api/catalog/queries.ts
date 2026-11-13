@@ -21,6 +21,7 @@ export const catalogKeys = {
   product: (slug: string) => [...catalogKeys.products(), "detail", slug] as const,
   brands: () => [...catalogKeys.all, "brands"] as const,
   categories: () => [...catalogKeys.all, "categories"] as const,
+  adminTaxonomies: (kind: "brands" | "categories") => [...catalogKeys.all, "admin", kind] as const,
   taxonomy: (kind: "brands" | "categories", slug: string) => [...catalogKeys.all, kind, slug] as const,
   adminProducts: (params: ProductListParams) => [...catalogKeys.all, "admin", "products", params] as const,
 };
@@ -37,6 +38,7 @@ export const catalogApi = {
   }),
   brands: () => apiRequest({ path: "/api/v1/catalog/brands", schema: z.array(taxonomySchema) }),
   categories: () => apiRequest({ path: "/api/v1/catalog/categories", schema: z.array(taxonomySchema) }),
+  adminTaxonomies: (kind: "brands" | "categories") => apiRequest({ path: `/api/v1/admin/${kind}`, schema: z.array(taxonomySchema) }),
   taxonomy: (kind: "brands" | "categories", slug: string) => apiRequest({
     path: `/api/v1/catalog/${kind}/${encodeURIComponent(slug)}`,
     schema: taxonomySchema,
