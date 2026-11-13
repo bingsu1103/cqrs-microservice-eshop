@@ -3,6 +3,7 @@ import { productPageSchema, productSchema, taxonomySchema } from "@/api/catalog/
 import { z } from "zod";
 
 export type ProductListParams = {
+  status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
   brandId?: string;
   categoryId?: string;
   minPrice?: number;
@@ -21,6 +22,7 @@ export const catalogKeys = {
   brands: () => [...catalogKeys.all, "brands"] as const,
   categories: () => [...catalogKeys.all, "categories"] as const,
   taxonomy: (kind: "brands" | "categories", slug: string) => [...catalogKeys.all, kind, slug] as const,
+  adminProducts: (params: ProductListParams) => [...catalogKeys.all, "admin", "products", params] as const,
 };
 
 export const catalogApi = {
@@ -38,5 +40,10 @@ export const catalogApi = {
   taxonomy: (kind: "brands" | "categories", slug: string) => apiRequest({
     path: `/api/v1/catalog/${kind}/${encodeURIComponent(slug)}`,
     schema: taxonomySchema,
+  }),
+  adminListProducts: (params: ProductListParams = {}) => apiRequest({
+    path: "/api/v1/admin/catalog/products",
+    search: params,
+    schema: productPageSchema,
   }),
 };
