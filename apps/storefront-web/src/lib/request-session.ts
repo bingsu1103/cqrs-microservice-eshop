@@ -10,7 +10,12 @@ export async function readSession(request: NextRequest): Promise<ServerSession |
   const config = appConfig();
   const cookie = request.cookies.get(sessionCookieName(config.production))?.value;
   const id = cookie ? verifyOpaqueValue(cookie, config.sessionSecret) : null;
-  return id ? sessionManager().get(id) : null;
+  if (!id) return null;
+  try {
+    return await sessionManager().get(id);
+  } catch {
+    return null;
+  }
 }
 
 export async function requireFreshSession(request: NextRequest): Promise<ServerSession | null> {
