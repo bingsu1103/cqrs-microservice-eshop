@@ -14,6 +14,8 @@ import java.util.UUID;
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     Optional<Payment> findByOrderId(UUID orderId);
 
+    Optional<Payment> findOneByProviderTxnRef(String providerTxnRef);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Payment> findByProviderTxnRef(String providerTxnRef);
 

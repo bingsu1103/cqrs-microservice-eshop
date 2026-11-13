@@ -45,17 +45,18 @@ class PaymentWorkflowServiceTest {
         when(gateway.createSession(any(), org.mockito.ArgumentMatchers.eq(ORDER_ID),
                 org.mockito.ArgumentMatchers.eq(50_000L), org.mockito.ArgumentMatchers.eq("VND"),
                 org.mockito.ArgumentMatchers.eq(NOW)))
-                .thenReturn(new PaymentSession("txn-ref", "https://vnpay/pay"));
+                .thenReturn(new PaymentSession("BRAINTREE", "txn-ref", "https://checkout/pay"));
 
         service.handle(command(commandId, "CREATE_PAYMENT", "{\"amount\":50000,\"currency\":\"VND\"}"));
 
         ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
         verify(payments).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(PaymentStatus.PENDING);
+        assertThat(saved.getValue().getProvider()).isEqualTo("BRAINTREE");
         ArgumentCaptor<PaymentIntegrationEventV1> event = ArgumentCaptor.forClass(PaymentIntegrationEventV1.class);
         verify(outbox).append(event.capture());
         assertThat(event.getValue().eventType()).isEqualTo("PaymentPending");
-        assertThat(event.getValue().data()).containsEntry("paymentUrl", "https://vnpay/pay");
+        assertThat(event.getValue().data()).containsEntry("paymentUrl", "https://checkout/pay");
         verify(inbox).save(any(PaymentCommandInbox.class));
     }
 

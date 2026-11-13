@@ -64,6 +64,7 @@ public class PaymentWorkflowService {
         Instant now = clock.instant();
         var session = gateway.createSession(paymentId, command.orderId(), amount, currency, now);
         Payment payment = new Payment(paymentId, command.orderId(), amount, currency, command.commandId(),
+                session.provider(),
                 session.providerTransactionReference(), session.paymentUrl(), now);
         payments.save(payment);
         outbox.append(event("PaymentPending", payment, command.commandId(), now,

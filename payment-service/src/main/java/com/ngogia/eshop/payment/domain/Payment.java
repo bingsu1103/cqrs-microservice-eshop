@@ -51,14 +51,19 @@ public class Payment {
 
     public Payment(UUID id, UUID orderId, long amount, String currency, UUID idempotencyKey,
                    String providerTxnRef, String paymentUrl, Instant now) {
+        this(id, orderId, amount, currency, idempotencyKey, "VNPAY", providerTxnRef, paymentUrl, now);
+    }
+
+    public Payment(UUID id, UUID orderId, long amount, String currency, UUID idempotencyKey, String provider,
+                   String providerTxnRef, String paymentUrl, Instant now) {
         this.id = Objects.requireNonNull(id, "Payment id is required");
         this.orderId = Objects.requireNonNull(orderId, "Order id is required");
         if (amount <= 0) throw new IllegalArgumentException("Payment amount must be positive");
         this.amount = amount;
         this.currency = required(currency, "Currency").toUpperCase(Locale.ROOT);
-        if (!"VND".equals(this.currency)) throw new IllegalArgumentException("VNPay only supports VND");
+        if (!"VND".equals(this.currency)) throw new IllegalArgumentException("Payments currently support VND only");
         this.idempotencyKey = Objects.requireNonNull(idempotencyKey, "Idempotency key is required");
-        this.provider = "VNPAY";
+        this.provider = required(provider, "Payment provider").toUpperCase(Locale.ROOT);
         this.providerTxnRef = required(providerTxnRef, "Provider transaction reference");
         this.paymentUrl = required(paymentUrl, "Payment URL");
         this.status = PaymentStatus.PENDING;
@@ -130,6 +135,7 @@ public class Payment {
 
     public UUID getId() { return id; }
     public UUID getOrderId() { return orderId; }
+    public String getProvider() { return provider; }
     public long getAmount() { return amount; }
     public String getCurrency() { return currency; }
     public PaymentStatus getStatus() { return status; }

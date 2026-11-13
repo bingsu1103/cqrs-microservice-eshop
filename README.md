@@ -25,8 +25,9 @@ docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml --profile events up -d --wait
 ```
 
-Sau khi dependencies healthy, chạy các process ứng dụng ở sáu terminal. Payment cần credential
-VNPay sandbox được cấp riêng; không commit `VNPAY_HASH_SECRET`:
+Sau khi dependencies healthy, chạy các process ứng dụng ở sáu terminal. Payment mặc định dùng
+Braintree Sandbox; lấy ba credential trong sandbox dashboard và chỉ đặt ở local environment,
+không commit chúng:
 
 ```bash
 CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
@@ -34,8 +35,11 @@ mvn -pl catalog-service spring-boot:run
 mvn -pl inventory-service spring-boot:run
 mvn -pl cart-service spring-boot:run
 mvn -pl order-service spring-boot:run
-VNPAY_TMN_CODE=your-sandbox-code \
-VNPAY_HASH_SECRET=your-sandbox-secret \
+PAYMENT_PROVIDER=BRAINTREE \
+BRAINTREE_ENVIRONMENT=SANDBOX \
+BRAINTREE_MERCHANT_ID=your-sandbox-merchant-id \
+BRAINTREE_PUBLIC_KEY=your-sandbox-public-key \
+BRAINTREE_PRIVATE_KEY=your-sandbox-private-key \
 PAYMENT_COMMAND_CONSUMER_ENABLED=true \
 PAYMENT_OUTBOX_RELAY_ENABLED=true \
 mvn -pl payment-service spring-boot:run
@@ -58,6 +62,10 @@ npm run web:dev
 Mở `http://localhost:3000` và đăng nhập bằng tài khoản local-only
 `demo-admin` / `demo-admin-local-only`. Các credential này chỉ dành cho môi
 trường development, không được sử dụng ở dev/prod cluster.
+
+Khi Order phát `PaymentPending`, mở `paymentUrl` để vào trang Hosted Fields. Dữ liệu thẻ test
+đi thẳng từ iframe đến Braintree; backend chỉ nhận payment method nonce. VNPay adapter vẫn còn
+trong source và có thể bật lại bằng `PAYMENT_PROVIDER=VNPAY`, nhưng không phải provider demo mặc định.
 
 Dừng dependencies nhưng giữ data bằng:
 

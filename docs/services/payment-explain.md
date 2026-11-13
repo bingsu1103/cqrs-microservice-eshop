@@ -1,4 +1,4 @@
-# Payment Service — VNPay vertical slice
+# Payment Service — Braintree Sandbox checkout
 
 Trạng thái: `IN PROGRESS`.
 
@@ -8,31 +8,39 @@ Payment Service là Saga participant theo MVC/service-layer, không dùng Axon v
 Sourcing. PostgreSQL là nguồn sự thật cho payment state; Kafka command inbox và transactional
 outbox bảo vệ xử lý lặp và publish sau local transaction.
 
-## Luồng thanh toán
+## Luồng thanh toán mặc định
 
 1. Order phát `CREATE_PAYMENT(orderId, amount, currency)`.
-2. Payment tạo `provider_txn_ref` duy nhất và URL VNPay 2.1.0 ký HMAC-SHA512.
+2. Adapter Braintree tạo `provider_txn_ref` duy nhất và URL Hosted Fields của storefront.
 3. Payment lưu trạng thái `PENDING`, rồi phát `PaymentPending` kèm `paymentUrl`.
-4. Order projection lưu URL để storefront redirect người dùng sang VNPay.
-5. VNPay gọi IPN server-to-server. Payment kiểm checksum trước, sau đó kiểm `TmnCode`,
-   transaction reference, amount × 100 và trạng thái hiện tại.
-6. IPN hợp lệ cập nhật payment và ghi webhook inbox + outbox trong cùng transaction.
-7. `PaymentSucceeded` hoặc `PaymentFailed` quay lại Order Saga qua Kafka.
+4. Order projection lưu URL; người dùng đã đăng nhập mở trang checkout qua BFF.
+5. Browser lấy client token; Braintree Hosted Fields tokenize PAN/CVV trong iframe của provider.
+6. Browser gửi nonce tới backend. Backend gọi sandbox `Transaction.sale` với
+   `submitForSettlement=true`.
+7. Sale thành công cập nhật payment và ghi `PaymentSucceeded` vào outbox trong cùng transaction;
+   event quay lại Order Saga qua Kafka.
 
-Return URL không được dùng làm bằng chứng thanh toán. Frontend chỉ dùng nó để quay về trang đơn
-hàng và đọc trạng thái authoritative từ Order query API.
+Frontend không tự tuyên bố thành công: transaction ID từ Braintree server SDK và local outbox mới
+là tín hiệu cho Order. Provider request dùng `apiRequestKey` ổn định; request checkout lặp sau khi
+payment đã `SUCCEEDED` trả cùng transaction ID.
 
 ## Kiểm soát đã có
 
 - không lưu PAN/CVV;
-- secret chỉ nhận qua `VNPAY_HASH_SECRET`;
-- chữ ký HMAC-SHA512 được so sánh constant-time;
+- credential chỉ nhận qua `BRAINTREE_MERCHANT_ID/PUBLIC_KEY/PRIVATE_KEY` và code demo chỉ chấp
+  nhận `BRAINTREE_ENVIRONMENT=SANDBOX`;
+- PAN/CVV không đi qua BFF, Gateway hoặc Payment Service;
 - command dedup theo `commandId`, payment unique theo `orderId` và `provider_txn_ref`;
-- webhook dedup theo SHA-256 canonical payload;
-- optimistic version trên payment và pessimistic lock khi xử lý IPN;
+- optimistic version trên payment và pessimistic lock khi xử lý checkout;
 - outbox retry có exponential backoff và trạng thái `DEAD` sau 10 lần.
 
-## QUERYDR và refund
+## Adapter VNPay được giữ lại
+
+`PAYMENT_PROVIDER=VNPAY` bật lại signed URL/IPN. IPN vẫn xác minh HMAC-SHA512, terminal code,
+reference, amount và dedup SHA-256 canonical payload. Braintree là mặc định runtime; không có fake
+provider trong runtime.
+
+### QUERYDR và refund của VNPay
 
 Hai admin endpoint yêu cầu JWT role `ORDER_MANAGER` hoặc `ESHOP_ADMIN` ở cả Gateway và
 Payment Service:
@@ -50,7 +58,7 @@ hoàn phần còn lại, còn đủ tổng tiền thì chuyển `REFUNDED`. Resp
 được giữ `PENDING` vì kết quả chưa chắc chắn. Retry cùng idempotency key dùng lại refund và
 `vnp_RequestId`, tránh phát sinh yêu cầu hoàn tiền thứ hai.
 
-## Reconciliation và Order integration
+### Reconciliation VNPay và Order integration
 
 Scheduler mặc định tắt và xử lý batch tối đa 50 bản ghi đã cũ hơn ngưỡng cấu hình:
 
@@ -71,6 +79,7 @@ reference để operator xử lý. Không tự động refund chỉ vì timeout 
 
 ## Việc còn lại
 
-- public HTTPS sandbox E2E với merchant credential thật;
-- truyền client IP qua trusted proxy thay vì local default;
+- sandbox E2E thật với credential chỉ lưu local và thẻ test Braintree;
+- xác nhận sandbox merchant account VND;
+- Braintree refund/reconciliation;
 - full Order–Inventory–Payment Kafka E2E và failure drills.

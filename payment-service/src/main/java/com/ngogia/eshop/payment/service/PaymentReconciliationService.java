@@ -47,6 +47,7 @@ public class PaymentReconciliationService {
     }
 
     private void reconcilePayment(com.ngogia.eshop.payment.domain.Payment payment) {
+        if (!"VNPAY".equals(payment.getProvider())) return;
         try {
             var result = vnpay.query(payment, requestId(), clock.instant());
             paymentLifecycle.apply(payment.getId(), result);
@@ -59,6 +60,7 @@ public class PaymentReconciliationService {
         try {
             var payment = payments.findById(refund.getPaymentId())
                     .orElseThrow(() -> new PaymentNotFound(refund.getPaymentId()));
+            if (!"VNPAY".equals(payment.getProvider())) return;
             var result = vnpay.refund(payment, refund, clock.instant());
             refundLifecycle.apply(refund.getId(), result);
         } catch (PaymentProviderException | PaymentNotFound ignored) {

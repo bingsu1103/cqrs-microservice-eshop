@@ -3,6 +3,7 @@ package com.ngogia.eshop.payment.controller;
 import com.ngogia.eshop.payment.gateway.PaymentProviderException;
 import com.ngogia.eshop.payment.service.PaymentNotFound;
 import com.ngogia.eshop.payment.service.RefundConflict;
+import com.ngogia.eshop.payment.service.BraintreeCheckoutConflict;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -22,6 +23,11 @@ public class PaymentExceptionHandler {
     @ExceptionHandler(RefundConflict.class)
     ProblemDetail conflict(RefundConflict exception, HttpServletRequest request) {
         return problem(HttpStatus.CONFLICT, "Refund conflict", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(BraintreeCheckoutConflict.class)
+    ProblemDetail checkoutConflict(BraintreeCheckoutConflict exception, HttpServletRequest request) {
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Sandbox payment declined", exception.getMessage(), request);
     }
 
     @ExceptionHandler(PaymentProviderException.class)

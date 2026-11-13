@@ -52,6 +52,7 @@ management:
 
 eshop:
   payment:
+    provider: ${PAYMENT_PROVIDER:BRAINTREE}
     command-consumer-enabled: ${PAYMENT_COMMAND_CONSUMER_ENABLED:false}
     command-topic: ${PAYMENT_COMMANDS_TOPIC:eshop.payment.commands.v1}
     event-topic: ${PAYMENT_EVENTS_TOPIC:eshop.payment.events.v1}
@@ -60,6 +61,13 @@ eshop:
     reconciliation-enabled: ${PAYMENT_RECONCILIATION_ENABLED:false}
     reconciliation-fixed-delay: ${PAYMENT_RECONCILIATION_FIXED_DELAY:60000}
     reconciliation-minimum-age: ${PAYMENT_RECONCILIATION_MINIMUM_AGE:PT5M}
+  braintree:
+    environment: ${BRAINTREE_ENVIRONMENT:SANDBOX}
+    merchant-id: ${BRAINTREE_MERCHANT_ID:}
+    public-key: ${BRAINTREE_PUBLIC_KEY:}
+    private-key: ${BRAINTREE_PRIVATE_KEY:}
+    merchant-account-id: ${BRAINTREE_MERCHANT_ACCOUNT_ID:}
+    checkout-base-url: ${BRAINTREE_CHECKOUT_BASE_URL:http://localhost:3000/payment/braintree}
   security:
     allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
     required-audience: ${PAYMENT_REQUIRED_AUDIENCE:api-gateway}

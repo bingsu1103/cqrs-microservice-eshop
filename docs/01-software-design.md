@@ -93,8 +93,9 @@ Không tách Customer Service ở MVP. Keycloak lưu identity; địa chỉ chec
 
 ### 3.5 Payment
 
-- MVP tích hợp trực tiếp VNPay sandbox qua adapter `PaymentGateway`; unit test mock port này,
-  không dùng fake provider trong runtime.
+- MVP tích hợp trực tiếp Braintree Sandbox qua adapter `PaymentGateway`; Hosted Fields tokenize
+  thẻ ở browser và backend chỉ nhận nonce. Unit test mock port, không dùng fake provider runtime.
+- VNPay được giữ làm adapter tùy chọn qua `PAYMENT_PROVIDER=VNPAY`, không phải mặc định demo.
 - Không lưu PAN/CVV. Chỉ lưu provider reference, status, amount và metadata không nhạy cảm.
 - Webhook phải verify signature, chống replay và idempotent theo provider event ID.
 - Redirect success từ browser không phải bằng chứng thanh toán; webhook hoặc server-to-server verification mới quyết định.

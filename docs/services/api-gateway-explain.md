@@ -282,6 +282,10 @@ Route `payment-service-vnpay-ipn` chỉ match chính xác
 Payment Service bắt buộc xác minh HMAC-SHA512, terminal code, transaction reference và amount
 trước khi cập nhật. Không mở wildcard `/api/v1/payments/**` công khai.
 
+Route `payment-service-checkout` match `/api/v1/payments/braintree/**`, vẫn yêu cầu JWT, rate-limit
+và giới hạn body 32 KiB. Đây là luồng demo mặc định: frontend gọi qua BFF, Gateway forward Bearer
+token, còn Payment Service xác thực lại. Route VNPay IPN chỉ còn phục vụ adapter tùy chọn.
+
 Route `payment-service-admin` match `/api/v1/admin/payments/**`, yêu cầu
 `ORDER_MANAGER` hoặc `ESHOP_ADMIN`, rate-limit riêng và giới hạn body 32 KiB. Payment Service
 xác minh lại JWT/role trước khi cho QUERYDR hoặc refund, nên Gateway không phải lớp bảo vệ duy nhất.

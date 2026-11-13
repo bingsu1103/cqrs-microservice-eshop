@@ -53,6 +53,7 @@ public class VnpayIpnService {
         if (txnRef == null || txnRef.isBlank()) return result("99", "Invalid request");
         Payment payment = payments.findByProviderTxnRef(txnRef).orElse(null);
         if (payment == null) return result("01", "Order not found");
+        if (!"VNPAY".equals(payment.getProvider())) return result("01", "Order not found");
         if (!validAmount(parameters.get("vnp_Amount"), payment.getAmount())) {
             return result("04", "Invalid amount");
         }

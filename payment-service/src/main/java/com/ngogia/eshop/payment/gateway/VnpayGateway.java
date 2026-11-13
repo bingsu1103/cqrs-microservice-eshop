@@ -1,6 +1,7 @@
 package com.ngogia.eshop.payment.gateway;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Component
+@ConditionalOnProperty(name = "eshop.payment.provider", havingValue = "VNPAY")
 public class VnpayGateway implements PaymentGateway {
     private static final DateTimeFormatter VNPAY_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -58,7 +60,7 @@ public class VnpayGateway implements PaymentGateway {
         params.put("vnp_CreateDate", VNPAY_TIME.format(now));
         params.put("vnp_ExpireDate", VNPAY_TIME.format(now.plus(timeout)));
         String query = VnpaySigner.canonicalize(params);
-        return new PaymentSession(txnRef, payUrl + "?" + query + "&vnp_SecureHash="
+        return new PaymentSession("VNPAY", txnRef, payUrl + "?" + query + "&vnp_SecureHash="
                 + VnpaySigner.hmacSha512(hashSecret, query));
     }
 

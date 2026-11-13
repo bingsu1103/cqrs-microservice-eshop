@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=validate",
+        "eshop.payment.provider=VNPAY",
         "eshop.vnpay.tmn-code=TESTCODE",
         "eshop.vnpay.hash-secret=test-secret"
 })

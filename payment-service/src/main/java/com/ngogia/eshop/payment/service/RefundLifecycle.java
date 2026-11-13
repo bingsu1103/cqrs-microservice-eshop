@@ -41,10 +41,12 @@ public class RefundLifecycle {
                 throw new RefundConflict("Idempotency key was already used for another refund request");
             }
             Payment payment = payments.findById(paymentId).orElseThrow(() -> new PaymentNotFound(paymentId));
+            requireVnpay(payment);
             return new PreparedRefund(payment, existing, false);
         }
 
         Payment payment = payments.findByIdForUpdate(paymentId).orElseThrow(() -> new PaymentNotFound(paymentId));
+        requireVnpay(payment);
         existing = refunds.findByIdempotencyKey(idempotencyKey).orElse(null);
         if (existing != null) {
             if (!existing.getPaymentId().equals(paymentId) || existing.getAmount() != amount) {
@@ -101,6 +103,12 @@ public class RefundLifecycle {
     private void fail(Refund refund, Payment payment, String responseCode) {
         refund.fail(responseCode == null ? "UNKNOWN" : responseCode, clock.instant());
         payment.failRefund(clock.instant());
+    }
+
+    private static void requireVnpay(Payment payment) {
+        if (!"VNPAY".equals(payment.getProvider())) {
+            throw new RefundConflict("Refunds are not implemented for " + payment.getProvider() + " payments");
+        }
     }
 
     public record PreparedRefund(Payment payment, Refund refund, boolean created) {

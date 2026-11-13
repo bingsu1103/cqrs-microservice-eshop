@@ -22,6 +22,9 @@ public class PaymentQueryService {
 
     public VnpayTransactionResult queryProvider(UUID paymentId) {
         var payment = payments.findById(paymentId).orElseThrow(() -> new PaymentNotFound(paymentId));
+        if (!"VNPAY".equals(payment.getProvider())) {
+            throw new IllegalArgumentException("Provider query is currently available for VNPay payments only");
+        }
         String requestId = UUID.randomUUID().toString().replace("-", "");
         return vnpay.query(payment, requestId, clock.instant());
     }
