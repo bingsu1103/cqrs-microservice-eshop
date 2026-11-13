@@ -1,0 +1,2 @@
+import { AdminIntegrationGap } from "@/features/admin/admin-integration-gap";
+export function NotificationDetailScreen({deliveryId}:{deliveryId:string}){return <AdminIntegrationGap title={`Notification ${deliveryId}`} description="Chi tiết attempts, payload đã redacted và manual retry cần endpoint có idempotency cùng audit trail." endpoints={["GET /api/v1/admin/notifications/{deliveryId}","GET /api/v1/admin/notifications/{deliveryId}/attempts","POST /api/v1/admin/notifications/{deliveryId}/retry"]}/>}

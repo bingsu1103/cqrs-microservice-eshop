@@ -1,0 +1,3 @@
+import { AdminIntegrationGap } from "@/features/admin/admin-integration-gap";
+
+export function NotificationsScreen(){return <><div className="payment-kpis">{["Đang chờ","Đã gửi 24h","Đang retry","Dead-letter"].map((label)=><div key={label}><span>{label}</span><strong>—</strong><small>Chờ notification read model</small></div>)}</div><AdminIntegrationGap title="Notification deliveries" description="Notification service đang xử lý event nội bộ nhưng chưa công bố HTTP admin API. Frontend giữ contract shell và không tạo delivery giả." endpoints={["GET /api/v1/admin/notifications","GET /api/v1/admin/notifications/stats"]}/></>}

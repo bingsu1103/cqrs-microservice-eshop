@@ -6,8 +6,11 @@ import "./system-state.css";
 import "./admin-operations.css";
 import "./admin-inventory.css";
 import "./admin-order.css";
+import "./admin-payment.css";
+import "./admin-observability.css";
 import { AuthControls } from "@/components/auth-controls";
 import { QueryProvider } from "@/providers/query-provider";
+import { SearchAutocomplete } from "@/components/search/search-autocomplete";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_BASE_URL ?? "http://localhost:3000"),
@@ -30,11 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <header className="site-header">
             <div className="header-main container">
               <Link className="brand" href="/" aria-label="Technology Eshop - Trang chủ"><span>TE</span>Technology Eshop</Link>
-              <form className="header-search" action="/tim-kiem" role="search">
-                <label className="sr-only" htmlFor="site-search">Tìm kiếm sản phẩm</label>
-                <input id="site-search" name="q" placeholder="Bạn đang tìm sản phẩm gì?" />
-                <button type="submit" aria-label="Tìm kiếm">⌕</button>
-              </form>
+              <SearchAutocomplete />
               <nav className="header-actions" aria-label="Tác vụ tài khoản">
                 <Link href="/tai-khoan/don-hang">Đơn hàng</Link>
                 <Link className="cart-link" href="/gio-hang">Giỏ hàng <span>0</span></Link>

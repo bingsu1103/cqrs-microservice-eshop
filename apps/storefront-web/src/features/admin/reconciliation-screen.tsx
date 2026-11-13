@@ -1,0 +1,2 @@
+import { AdminIntegrationGap } from "@/features/admin/admin-integration-gap";
+export function ReconciliationScreen(){return <AdminIntegrationGap title="Đối soát thanh toán" description="Queue pending/unknown và late-success cần read model có thể kiểm toán; không cung cấp thao tác mark-success hay sửa trực tiếp dữ liệu." endpoints={["GET /api/v1/admin/payments/reconciliation","GET /api/v1/admin/payments/{paymentId}","GET /api/v1/admin/payments/{paymentId}/audit"]}/>}
