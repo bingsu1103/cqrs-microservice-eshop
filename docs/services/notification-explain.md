@@ -49,5 +49,10 @@ gate phải pass trước commit.
 
 Order đã có transactional integration outbox cho `PaymentSucceeded`,
 `OrderConfirmed`, `OrderCancelled`, snapshot recipient từ JWT và publish contract
-đã enrich. Phần còn thiếu để đánh dấu `DONE` là E2E thật qua Kafka, PostgreSQL,
-Mailpit và failure drill DLT.
+đã enrich. Ngày 2026-11-13, service-boundary E2E đã được verify bằng Kafka thật:
+`OrderConfirmed` được persist `SENT`, Mailpit nhận đúng email; replay cùng
+`eventId` vẫn chỉ có một row/một email. Failure drill với SMTP không khả dụng
+chuyển `OrderCancelled` sang `DEAD` và publish đúng envelope vào Kafka DLT.
+
+Trạng thái `DONE` ở đây áp dụng cho Notification Service và contract boundary;
+full checkout xuyên Order, Inventory, Payment vẫn thuộc cross-service E2E riêng.

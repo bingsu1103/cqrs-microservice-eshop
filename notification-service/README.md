@@ -44,8 +44,7 @@ at `http://localhost:8025`. It never delivers demo messages to a real mailbox.
 Order Service publishes enriched `PaymentSucceeded`, `OrderConfirmed` and
 `OrderCancelled` events to the single order topic. Notification deliberately
 does not consume the raw Payment topic because its Saga event omits recipient
-PII. A real Kafka/PostgreSQL/Mailpit E2E is still required before this service
-is release-complete.
+PII.
 
 ## Verification
 
@@ -55,4 +54,9 @@ mvn -pl notification-service -am clean verify
 
 Current package-level evidence: 14 tests pass, the executable JAR is built,
 line coverage is 95.95% (166/173), branch coverage is 78.45% (91/116), and both
-repository quality gates pass. This does not claim real SMTP/Kafka delivery.
+repository quality gates pass.
+
+Runtime evidence on 2026-11-13 additionally verifies Kafka ingestion through
+PostgreSQL to Mailpit, replay deduplication, and the SMTP-failure `DEAD`/Kafka
+DLT path. The test uses Mailpit only and does not send external email. Full
+checkout across Order, Inventory and Payment remains a separate system E2E.

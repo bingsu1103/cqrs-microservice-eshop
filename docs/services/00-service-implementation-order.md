@@ -13,7 +13,7 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | 6 | Cart Service | DONE | Redis cart TTL, ownership, checkout revalidation |
 | 7 | Order Service | IN PROGRESS | CQRS core, event/Saga store, Mongo projection/rebuild, Kafka outbox/inbox, Inventory/Payment participant contract, persistent timeout/manual recovery đã có; còn full Kafka E2E |
 | 8 | Payment Service | IN PROGRESS | Braintree Sandbox Hosted Fields/sale/refund/reconciliation là demo mặc định; VNPay adapter cũ được giữ; còn credential-local E2E và VND merchant account |
-| 9 | Notification Service | IN PROGRESS | PostgreSQL inbox, Order enriched outbox, Kafka consumer, versioned email templates, SMTP Mailpit adapter và exponential retry/DLT đã có; còn real E2E/failure drill |
+| 9 | Notification Service | DONE | PostgreSQL inbox, Order enriched contract, Kafka consumer, versioned email templates, Mailpit SMTP, replay dedup và DEAD/DLT failure drill đã được verify runtime |
 | 10 | Cross-service hardening | TODO | contracts, E2E, tracing, failure drills, release gate |
 
 Service CQRS đi theo vertical slice: command/controller → command → aggregate → event → projection → query → tests. Service thường đi theo controller → service → domain → repository → tests. Không tạo skeleton rỗng cho tất cả services cùng lúc.
