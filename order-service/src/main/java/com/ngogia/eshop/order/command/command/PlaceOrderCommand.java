@@ -11,6 +11,7 @@ public record PlaceOrderCommand(
         UUID orderId,
         String orderNumber,
         String customerId,
+        String recipientEmail,
         String idempotencyKey,
         List<OrderLineSnapshot> lines,
         ShippingAddress shippingAddress,
@@ -20,5 +21,12 @@ public record PlaceOrderCommand(
 ) {
     public PlaceOrderCommand {
         lines = lines == null ? List.of() : List.copyOf(lines);
+    }
+
+    public PlaceOrderCommand(UUID orderId, String orderNumber, String customerId, String idempotencyKey,
+                             List<OrderLineSnapshot> lines, ShippingAddress shippingAddress,
+                             long shippingFee, long discountAmount, Instant occurredAt) {
+        this(orderId, orderNumber, customerId, "unknown@eshop.invalid", idempotencyKey, lines,
+                shippingAddress, shippingFee, discountAmount, occurredAt);
     }
 }

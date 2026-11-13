@@ -25,7 +25,9 @@ import java.time.Clock;
 @EnableJpaRepositories(basePackageClasses = {
         OrderIdempotencyKeyRepository.class,
         com.ngogia.eshop.order.saga.OrderWorkflowOutboxRepository.class,
-        com.ngogia.eshop.order.integration.OrderIntegrationInboxRepository.class
+        com.ngogia.eshop.order.integration.OrderIntegrationInboxRepository.class,
+        com.ngogia.eshop.order.notification.OrderNotificationContextRepository.class,
+        com.ngogia.eshop.order.notification.OrderNotificationOutboxRepository.class
 })
 @EnableMongoRepositories(basePackageClasses = OrderViewRepository.class)
 public class OrderConfiguration {
@@ -44,6 +46,7 @@ public class OrderConfiguration {
     @Bean
     ConfigurerModule orderProjectionErrorHandler() {
         return configurer -> configurer.eventProcessing()
+                .registerSubscribingEventProcessor("order-notification-outbox")
                 .registerListenerInvocationErrorHandler(
                         "order-projection", ignored -> PropagatingErrorHandler.instance());
     }

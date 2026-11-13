@@ -28,6 +28,7 @@ ràng. Cart và Inventory vẫn là MVC vì không cần Event Sourcing.
 | `query/projection` | Đọc event và cập nhật Mongo; xử lý query |
 | `saga` | Saga, workflow outbox, Kafka command relay |
 | `integration` | Kafka participant event consumer và inbox chống duplicate |
+| `notification` | Snapshot recipient và transactional outbox cho email event đã enrich |
 | `config` | Axon JPA, Mongo/JPA repo, JWT, CORS, HTTP client |
 | `shared` | Status và Problem Details dùng chung trong service |
 
@@ -123,6 +124,14 @@ khóa gồm `StockReservationCompleted/Rejected`, `PaymentPending/Succeeded/Fail
 `StockConfirmationCompleted`, `StockReleaseCompleted` và
 `PaymentCancellationCompleted`.
 
+Khi checkout, Order snapshot email đã được JWT xác thực vào domain event. Một
+subscribing processor ghi `order_notification_context` và
+`order_notification_outbox` trong cùng local transaction với event lifecycle.
+Relay phát `PaymentSucceeded`, `OrderConfirmed`, `OrderCancelled` đã enrich sang
+`eshop.order.events.v1`; Notification vì vậy không phải join PII hay nghe raw
+Payment event thiếu recipient. Relay này mặc định tắt và được bật bằng
+`ORDER_NOTIFICATION_RELAY_ENABLED=true` khi Kafka và Notification đã sẵn sàng.
+
 ## 7. Database đơn giản
 
 | Storage/table/collection | Mục đích |
@@ -135,9 +144,11 @@ khóa gồm `StockReservationCompleted/Rejected`, `PaymentPending/Succeeded/Fail
 | `order_idempotency_key` | Chống duplicate checkout |
 | `order_workflow_outbox` | Command ra Inventory/Payment |
 | `order_integration_inbox` | Event đã consume, chống side effect lặp |
+| `order_notification_context` | Recipient/order snapshot phục vụ email |
+| `order_notification_outbox` | Integration event đã enrich gửi Notification |
 | Mongo `order_views` | Read model theo customer/order |
 
-Flyway quản lý schema V1–V5; Hibernate chạy `ddl-auto=validate`, không tự sửa
+Flyway quản lý schema V1–V6; Hibernate chạy `ddl-auto=validate`, không tự sửa
 production schema. JPA repository dùng bind parameter, không nối SQL từ input.
 
 ## 8. Security và transaction
@@ -158,11 +169,11 @@ production schema. JPA repository dùng bind parameter, không nối SQL từ in
 
 | Hạng mục | Kết quả lần verify gần nhất |
 |---|---:|
-| Tests được phát hiện | 55 |
+| Tests được phát hiện | 60 |
 | Failures/errors | 0 |
 | Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
-| Line coverage | 83.51% (618/740) |
-| Branch coverage | 73.04% (233/319) |
+| Line coverage | 84.99% (736/866) |
+| Branch coverage | 73.31% (250/341) |
 | Gate | 80% line, 70% branch |
 
 Testcontainers integration test được viết để kiểm tra PostgreSQL
@@ -181,6 +192,8 @@ container test pass từ lần chạy bị skip.
   manual `force-cancel` chỉ dành cho order chưa thanh toán và yêu cầu role operator;
 - shadow rebuild dừng projection processor, replay đến Axon head token, tạo index, atomic rename
   shadow/live có backup rollback rồi resume processor;
+- enriched notification outbox và consumer contract đã có; còn E2E thật qua
+  Kafka, PostgreSQL, Mailpit và failure drill;
 - chưa chạy full Kafka happy path/compensation E2E qua ba service.
 
 Vì các dependency này, Order Service vẫn là `IN PROGRESS`; phần CQRS core,

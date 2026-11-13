@@ -17,7 +17,8 @@ Phần mềm được hoàn thiện và kiểm thử bằng môi trường local
 ## Chạy local
 
 `compose.local.yml` khởi động PostgreSQL cho Catalog/Inventory/Order/Payment/Notification,
-MongoDB, Redis và Keycloak. Kafka là profile tùy chọn vì các consumer/outbox relay mặc định đang tắt.
+MongoDB, Redis, Keycloak và Mailpit SMTP sandbox. Kafka là profile tùy chọn vì các
+consumer/outbox relay mặc định đang tắt.
 
 ```bash
 docker compose -f compose.local.yml up -d --wait
@@ -34,6 +35,9 @@ CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
 mvn -pl catalog-service spring-boot:run
 mvn -pl inventory-service spring-boot:run
 mvn -pl cart-service spring-boot:run
+ORDER_WORKFLOW_RELAY_ENABLED=true \
+ORDER_EVENT_CONSUMER_ENABLED=true \
+ORDER_NOTIFICATION_RELAY_ENABLED=true \
 mvn -pl order-service spring-boot:run
 PAYMENT_PROVIDER=BRAINTREE \
 BRAINTREE_ENVIRONMENT=SANDBOX \
@@ -43,6 +47,8 @@ BRAINTREE_PRIVATE_KEY=your-sandbox-private-key \
 PAYMENT_COMMAND_CONSUMER_ENABLED=true \
 PAYMENT_OUTBOX_RELAY_ENABLED=true \
 mvn -pl payment-service spring-boot:run
+NOTIFICATION_CONSUMER_ENABLED=true \
+NOTIFICATION_WORKER_ENABLED=true \
 mvn -pl notification-service spring-boot:run
 mvn -pl api-gateway spring-boot:run
 ```
@@ -67,6 +73,7 @@ trường development, không được sử dụng ở dev/prod cluster.
 Khi Order phát `PaymentPending`, mở `paymentUrl` để vào trang Hosted Fields. Dữ liệu thẻ test
 đi thẳng từ iframe đến Braintree; backend chỉ nhận payment method nonce. VNPay adapter vẫn còn
 trong source và có thể bật lại bằng `PAYMENT_PROVIDER=VNPAY`, nhưng không phải provider demo mặc định.
+Email demo không ra Internet; mở Mailpit tại `http://localhost:8025` để xem inbox sandbox.
 
 Dừng dependencies nhưng giữ data bằng:
 

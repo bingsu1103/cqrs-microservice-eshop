@@ -5,7 +5,8 @@
 Notification dùng template MVC/service-layer + Kafka consumer, không dùng CQRS,
 Axon hay gRPC. Module đã có:
 
-- consumer chung cho `eshop.order.events.v1` và `eshop.payment.events.v1`;
+- consumer cho `eshop.order.events.v1`; Order phát cả ba event đã enrich để tránh
+  Notification phải join PII hoặc consume raw Payment event thiếu recipient;
 - chỉ xử lý `OrderConfirmed`, `PaymentSucceeded`, `OrderCancelled`, bỏ qua event
   hợp lệ không tạo email;
 - PostgreSQL inbox/delivery dùng `event_id` làm primary key để chống replay;
@@ -46,8 +47,7 @@ Unit tests xác minh dedup, validation, ignore event không liên quan, cả ba
 template, HTML escaping, SMTP MIME, retry/backoff và terminal DLT. JAR và JaCoCo
 gate phải pass trước commit.
 
-Chưa thể đánh dấu `DONE` vì Order hiện chưa có integration outbox cho
-`OrderConfirmed/OrderCancelled`; Payment `PaymentSucceeded` hiện chỉ chứa
-`orderId` và `paymentReference`, chưa có recipient/order snapshot. Cần bổ sung
-producer contract đã enrich hoặc một read adapter an toàn, sau đó chạy E2E thật
-qua Kafka + PostgreSQL + Mailpit và failure drill DLT.
+Order đã có transactional integration outbox cho `PaymentSucceeded`,
+`OrderConfirmed`, `OrderCancelled`, snapshot recipient từ JWT và publish contract
+đã enrich. Phần còn thiếu để đánh dấu `DONE` là E2E thật qua Kafka, PostgreSQL,
+Mailpit và failure drill DLT.

@@ -17,7 +17,7 @@ public class NotificationEventConsumer {
         this.ingestion = ingestion;
     }
 
-    @KafkaListener(topics = {"${eshop.notification.order-topic}", "${eshop.notification.payment-topic}"},
+    @KafkaListener(topics = "${eshop.notification.order-topic}",
             groupId = "${eshop.notification.consumer-group:notification-service-v1}")
     public void consume(String payload) throws Exception {
         ingestion.ingest(mapper.readValue(payload, NotificationEventV1.class));

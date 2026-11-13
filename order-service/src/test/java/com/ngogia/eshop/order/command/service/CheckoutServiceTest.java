@@ -42,13 +42,15 @@ class CheckoutServiceTest {
         when(keys.findByCustomerIdAndIdempotencyKey("customer", "key-1")).thenReturn(Optional.empty());
         when(cart.validate("Bearer token", "correlation")).thenReturn(validCart());
 
-        var result = service.checkout("customer", "key-1", address(), "Bearer token", "correlation");
+        var result = service.checkout("customer", "buyer@example.com", "key-1", address(),
+                "Bearer token", "correlation");
 
         assertThat(result.idempotentReplay()).isFalse();
         ArgumentCaptor<PlaceOrderCommand> captor = ArgumentCaptor.forClass(PlaceOrderCommand.class);
         verify(commands).sendAndWait(captor.capture());
         PlaceOrderCommand command = captor.getValue();
         assertThat(command.orderNumber()).startsWith("ORD-20261106-");
+        assertThat(command.recipientEmail()).isEqualTo("buyer@example.com");
         assertThat(command.lines()).singleElement().satisfies(line -> {
             assertThat(line.unitPrice()).isEqualTo(1_000_000);
             assertThat(line.quantity()).isEqualTo(2);

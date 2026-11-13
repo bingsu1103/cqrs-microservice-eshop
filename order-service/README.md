@@ -25,7 +25,8 @@ server-side validation response; the browser cannot submit prices.
 ## Persistence
 
 - PostgreSQL: Axon event/snapshot/token/Saga stores, idempotency keys, workflow
-  outbox and integration inbox.
+  outbox, integration inbox, notification recipient snapshot and notification
+  outbox.
 - MongoDB: denormalized `order_views` query model.
 - Kafka: versioned workflow commands and Inventory/Payment result events when
   the optional relay/consumer flags are enabled.
@@ -48,6 +49,7 @@ mvn -pl order-service spring-boot:run
 | `ORDER_REQUIRED_AUDIENCE` | `api-gateway` |
 | `ORDER_WORKFLOW_RELAY_ENABLED` | `false` |
 | `ORDER_EVENT_CONSUMER_ENABLED` | `false` |
+| `ORDER_NOTIFICATION_RELAY_ENABLED` | `false` |
 | `ORDER_TIMEOUT_ENABLED` | `false` |
 | `ORDER_TIMEOUT_FIXED_DELAY` | `60000` ms |
 | `ORDER_STOCK_RESERVATION_TIMEOUT` | `PT5M` |
@@ -55,9 +57,11 @@ mvn -pl order-service spring-boot:run
 | `ORDER_PAYMENT_COMPLETION_TIMEOUT` | `PT15M` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 
-Keep the two Kafka flags disabled until the corresponding Inventory and Payment
-command consumers are running. A published command is at-least-once; participant
-services must use `commandId` as their inbox/idempotency key.
+Keep Kafka flags disabled until their corresponding consumers are running. A
+published command/event is at-least-once; participants use the envelope ID as
+their inbox/idempotency key. The notification relay publishes enriched
+`PaymentSucceeded`, `OrderConfirmed` and `OrderCancelled` events to
+`eshop.order.events.v1`.
 
 ## Timeout và manual recovery
 

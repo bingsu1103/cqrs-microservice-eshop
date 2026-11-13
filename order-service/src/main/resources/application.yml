@@ -25,7 +25,14 @@ spring:
     oauth2.resourceserver.jwt:
       issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
       jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
-  kafka.bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
 
 server:
   port: ${SERVER_PORT:8085}
@@ -62,6 +69,11 @@ eshop:
       group-id: ${ORDER_EVENT_CONSUMER_GROUP_ID:order-service-v1}
       inventory-topic: ${INVENTORY_EVENTS_TOPIC:eshop.inventory.events.v1}
       payment-topic: ${PAYMENT_EVENTS_TOPIC:eshop.payment.events.v1}
+  notification:
+    relay:
+      enabled: ${ORDER_NOTIFICATION_RELAY_ENABLED:false}
+      fixed-delay: ${ORDER_NOTIFICATION_RELAY_FIXED_DELAY:1000}
+      topic: ${ORDER_EVENTS_TOPIC:eshop.order.events.v1}
 
 axon:
   axonserver.enabled: false

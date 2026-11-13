@@ -27,6 +27,9 @@ The consumer and delivery worker are disabled by default so local development
 does not connect to Kafka or SMTP unexpectedly. Enable both only after the
 topics, PostgreSQL and Mailpit/SMTP endpoint are ready.
 
+Local Compose exposes Mailpit SMTP at `localhost:1025` and its captured-email UI
+at `http://localhost:8025`. It never delivers demo messages to a real mailbox.
+
 | Variable | Default |
 |---|---|
 | `SERVER_PORT` | `8086` |
@@ -35,14 +38,14 @@ topics, PostgreSQL and Mailpit/SMTP endpoint are ready.
 | `NOTIFICATION_CONSUMER_ENABLED` | `false` |
 | `NOTIFICATION_WORKER_ENABLED` | `false` |
 | `ORDER_EVENTS_TOPIC` | `eshop.order.events.v1` |
-| `PAYMENT_EVENTS_TOPIC` | `eshop.payment.events.v1` |
 | `NOTIFICATION_DLT_TOPIC` | `eshop.notification.dlt.v1` |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` |
 
-Current integration gap: Order Service does not yet publish enriched
-`OrderConfirmed`/`OrderCancelled` integration events containing recipient data.
-Until that producer contract and a real Kafka/PostgreSQL/Mailpit E2E are added,
-this service remains `IN PROGRESS`, not release-complete.
+Order Service publishes enriched `PaymentSucceeded`, `OrderConfirmed` and
+`OrderCancelled` events to the single order topic. Notification deliberately
+does not consume the raw Payment topic because its Saga event omits recipient
+PII. A real Kafka/PostgreSQL/Mailpit E2E is still required before this service
+is release-complete.
 
 ## Verification
 

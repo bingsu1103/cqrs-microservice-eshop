@@ -43,7 +43,6 @@ eshop:
     consumer-enabled: ${NOTIFICATION_CONSUMER_ENABLED:false}
     worker-enabled: ${NOTIFICATION_WORKER_ENABLED:false}
     order-topic: ${ORDER_EVENTS_TOPIC:eshop.order.events.v1}
-    payment-topic: ${PAYMENT_EVENTS_TOPIC:eshop.payment.events.v1}
     consumer-group: ${NOTIFICATION_CONSUMER_GROUP:notification-service-v1}
     dead-letter-topic: ${NOTIFICATION_DLT_TOPIC:eshop.notification.dlt.v1}
     worker-fixed-delay: ${NOTIFICATION_WORKER_FIXED_DELAY:1000}

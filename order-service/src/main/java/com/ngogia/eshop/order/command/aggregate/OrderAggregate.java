@@ -66,7 +66,8 @@ public class OrderAggregate {
         }
         AggregateLifecycle.apply(new OrderPlacedEvent(
                 command.orderId(), command.orderNumber().strip(), command.customerId().strip(),
-                command.idempotencyKey().strip(), command.lines(), command.shippingAddress(), subtotal,
+                command.recipientEmail().strip().toLowerCase(), command.idempotencyKey().strip(),
+                command.lines(), command.shippingAddress(), subtotal,
                 command.shippingFee(), command.discountAmount(), total, currency, OrderStatus.PENDING,
                 command.occurredAt()));
     }
@@ -223,6 +224,10 @@ public class OrderAggregate {
         Objects.requireNonNull(command.orderId(), "Order id is required");
         requiredText(command.orderNumber(), "Order number");
         requiredText(command.customerId(), "Customer id");
+        String email = requiredText(command.recipientEmail(), "Recipient email");
+        if (email.length() > 320 || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalArgumentException("Recipient email is invalid");
+        }
         requiredText(command.idempotencyKey(), "Idempotency key");
         Objects.requireNonNull(command.shippingAddress(), "Shipping address is required");
         requiredTime(command.occurredAt());

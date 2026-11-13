@@ -37,8 +37,8 @@ public class CheckoutService {
         this.shippingFee = shippingFee;
     }
 
-    public OrderCommandResponse checkout(String customerId, String idempotencyKey, ShippingAddress address,
-                                         String bearerToken, String correlationId) {
+    public OrderCommandResponse checkout(String customerId, String recipientEmail, String idempotencyKey,
+                                         ShippingAddress address, String bearerToken, String correlationId) {
         validateKey(idempotencyKey);
         var existing = idempotencyKeys.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
         if (existing.isPresent()) return new OrderCommandResponse(existing.get().orderId(), true);
@@ -55,7 +55,7 @@ public class CheckoutService {
         var lines = validation.cart().items().stream().map(item -> new OrderLineSnapshot(
                 item.productId(), item.skuId(), item.productName(), item.skuCode(), item.optionValues(),
                 item.unitPrice(), item.currency(), item.quantity())).toList();
-        var command = new PlaceOrderCommand(orderId, orderNumber(orderId), customerId, idempotencyKey,
+        var command = new PlaceOrderCommand(orderId, orderNumber(orderId), customerId, recipientEmail, idempotencyKey,
                 lines, address, shippingFee, 0, clock.instant());
         try {
             commandGateway.sendAndWait(command);
@@ -65,6 +65,11 @@ public class CheckoutService {
             if (duplicate != null) return new OrderCommandResponse(duplicate.existingOrderId(), true);
             throw exception;
         }
+    }
+
+    OrderCommandResponse checkout(String customerId, String idempotencyKey, ShippingAddress address,
+                                  String bearerToken, String correlationId) {
+        return checkout(customerId, "unknown@eshop.invalid", idempotencyKey, address, bearerToken, correlationId);
     }
 
     private String orderNumber(UUID orderId) {

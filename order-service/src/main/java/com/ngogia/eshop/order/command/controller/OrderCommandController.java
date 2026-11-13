@@ -48,7 +48,8 @@ public class OrderCommandController {
             @RequestHeader(HttpHeaders.AUTHORIZATION) String bearerToken,
             @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @Valid @RequestBody CreateOrderRequest request) {
-        OrderCommandResponse response = checkoutService.checkout(jwt.getSubject(), idempotencyKey,
+        OrderCommandResponse response = checkoutService.checkout(jwt.getSubject(), jwt.getClaimAsString("email"),
+                idempotencyKey,
                 request.toAddress(), bearerToken, correlationId);
         URI location = URI.create("/api/v1/orders/" + response.orderId());
         return response.idempotentReplay()
