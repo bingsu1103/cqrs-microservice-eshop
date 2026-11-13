@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
         "spring.task.scheduling.enabled=false",
         "eshop.outbox.relay.enabled=false"
@@ -143,6 +143,25 @@ class InventoryRealInfrastructureIntegrationTest {
         assertThat(item.reserved()).isZero();
         assertThat(ledger.count()).isEqualTo(5);
         assertThat(outbox.count()).isEqualTo(5);
+    }
+
+    @Test
+    void rejectedBatchCompensatesOnlyReservationsCreatedByThatBatch() {
+        UUID stockedSku = UUID.randomUUID();
+        UUID emptySku = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        inventoryService.adjust(stockedSku, 5, "initial", "adjust-batch-stocked", metadata());
+        inventoryService.adjust(emptySku, 1, "initial", "adjust-batch-empty", metadata());
+
+        var result = inventoryService.reserveAll(orderId, List.of(
+                new InventoryService.ReservationLine(stockedSku, 2),
+                new InventoryService.ReservationLine(emptySku, 2)), metadata());
+
+        assertThat(result.completed()).isFalse();
+        assertThat(result.rejectionReason()).contains("Insufficient stock");
+        assertThat(inventoryService.availability(stockedSku).reserved()).isZero();
+        assertThat(reservations.findByOrderIdAndSkuId(orderId, stockedSku)).get()
+                .extracting(reservation -> reservation.getStatus().name()).isEqualTo("RELEASED");
     }
 
     private RequestMetadata metadata() {

@@ -9,9 +9,9 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | 2 | Catalog Service — query side | DONE | Mongo projections, public/admin query, filter/search/page, shadow rebuild và real-container verification |
 | 3 | Identity + Next.js BFF | DONE | Keycloak Authorization Code + PKCE; Redis server-side tokens; secure cookie, CSRF, refresh/logout và fixed-target BFF proxy |
 | 4 | API Gateway | DONE | Keycloak JWT + audience/roles, CORS allowlist, Catalog routing, Redis token bucket, request limit và UUID correlation ID |
-| 5 | Inventory Service | DONE | PostgreSQL ACID, immutable ledger, idempotent adjust/reserve/release/confirm, expiry/outbox, JWT roles và real concurrent no-oversell tests |
+| 5 | Inventory Service | DONE | PostgreSQL ACID, immutable ledger, idempotent adjust/reserve/release/confirm, Kafka command inbox, batch Saga result events, expiry/outbox và concurrent no-oversell tests |
 | 6 | Cart Service | DONE | Redis cart TTL, ownership, checkout revalidation |
-| 7 | Order Service | IN PROGRESS | CQRS core, event/Saga store, Mongo projection/rebuild, Kafka outbox/inbox, persistent timeout/manual recovery đã có; còn participant E2E |
+| 7 | Order Service | IN PROGRESS | CQRS core, event/Saga store, Mongo projection/rebuild, Kafka outbox/inbox, Inventory/Payment participant contract, persistent timeout/manual recovery đã có; còn full Kafka E2E |
 | 8 | Payment Service | IN PROGRESS | Braintree Sandbox Hosted Fields/sale/refund/reconciliation là demo mặc định; VNPay adapter cũ được giữ; còn credential-local E2E và VND merchant account |
 | 9 | Notification Service | TODO | Kafka inbox, retry/DLT, email templates |
 | 10 | Cross-service hardening | TODO | contracts, E2E, tracing, failure drills, release gate |

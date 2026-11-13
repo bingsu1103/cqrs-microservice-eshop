@@ -1,6 +1,7 @@
 package com.ngogia.eshop.inventory.service;
 
 import com.ngogia.eshop.inventory.domain.InventoryItem;
+import com.ngogia.eshop.inventory.domain.InventoryRuleViolation;
 import com.ngogia.eshop.inventory.domain.LedgerOperation;
 import com.ngogia.eshop.inventory.domain.ReservationStatus;
 import com.ngogia.eshop.inventory.domain.StockLedgerEntry;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.List;
@@ -110,6 +112,28 @@ public class InventoryService {
                 "order-reservation", metadata, now);
         appendReservationEvent("StockReserved", reservation, item, metadata.correlationId(), now);
         return reservationResponse(reservation, item);
+    }
+
+    @Transactional
+    public BatchReservationResult reserveAll(UUID orderId, List<ReservationLine> lines,
+                                             RequestMetadata metadata) {
+        if (lines == null || lines.isEmpty()) {
+            throw new IllegalArgumentException("Reservation lines must not be empty");
+        }
+        List<UUID> created = new ArrayList<>();
+        try {
+            for (ReservationLine line : lines) {
+                boolean alreadyExists = reservations.findByOrderIdAndSkuId(orderId, line.skuId()).isPresent();
+                reserve(orderId, line.skuId(), line.quantity(), metadata);
+                if (!alreadyExists) created.add(line.skuId());
+            }
+            return BatchReservationResult.completed(lines.size());
+        } catch (InventoryRuleViolation | InventoryNotFound | IdempotencyConflict exception) {
+            for (int index = created.size() - 1; index >= 0; index--) {
+                release(orderId, created.get(index), "batch-reservation-compensation", metadata);
+            }
+            return BatchReservationResult.rejected(exception.getMessage());
+        }
     }
 
     @Transactional
@@ -222,5 +246,23 @@ public class InventoryService {
 
     private String normalizedReason(String reason, String fallback) {
         return reason == null || reason.isBlank() ? fallback : reason.strip();
+    }
+
+    public record ReservationLine(UUID skuId, long quantity) {
+        public ReservationLine {
+            if (skuId == null || quantity <= 0) {
+                throw new IllegalArgumentException("Reservation line requires skuId and positive quantity");
+            }
+        }
+    }
+
+    public record BatchReservationResult(boolean completed, int reservedLineCount, String rejectionReason) {
+        private static BatchReservationResult completed(int count) {
+            return new BatchReservationResult(true, count, null);
+        }
+
+        private static BatchReservationResult rejected(String reason) {
+            return new BatchReservationResult(false, 0, reason);
+        }
     }
 }

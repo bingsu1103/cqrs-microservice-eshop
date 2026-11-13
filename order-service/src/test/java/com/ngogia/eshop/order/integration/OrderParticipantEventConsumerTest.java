@@ -119,6 +119,20 @@ class OrderParticipantEventConsumerTest {
                 ORDER_ID, "late-pay-1", "late success", NOW));
     }
 
+    @Test
+    void ignoresGranularInventoryAuditEventWithoutOrderId() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        String payload = "{\"eventId\":\"" + eventId + "\",\"eventType\":\"StockAdjusted\""
+                + ",\"eventVersion\":1,\"aggregateId\":\"" + UUID.randomUUID() + "\""
+                + ",\"correlationId\":\"" + UUID.randomUUID() + "\",\"occurredAt\":\"" + NOW
+                + "\",\"data\":{\"skuId\":\"" + UUID.randomUUID() + "\"}}";
+
+        consumer.consume(payload, "inventory.events");
+
+        verify(commands, never()).sendAndWait(any());
+        verify(inbox).save(any(OrderIntegrationInbox.class));
+    }
+
     private String event(UUID eventId, String type, String extraData) {
         return "{\"eventId\":\"" + eventId + "\",\"eventType\":\"" + type
                 + "\",\"eventVersion\":1,\"aggregateId\":\"" + ORDER_ID

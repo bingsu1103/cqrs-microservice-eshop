@@ -54,6 +54,12 @@ public class OrderParticipantEventConsumer {
     }
 
     private void dispatch(ParticipantEventV1 event) {
+        if (switch (event.eventType()) {
+            case "StockReserved", "StockReleased", "StockConfirmed", "StockAdjusted" -> true;
+            default -> false;
+        }) {
+            return;
+        }
         UUID orderId = orderId(event);
         Instant occurredAt = event.occurredAt();
         switch (event.eventType()) {

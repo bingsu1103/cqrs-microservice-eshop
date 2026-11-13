@@ -49,6 +49,9 @@ eshop:
   inventory:
     reservation-ttl: ${INVENTORY_RESERVATION_TTL:PT15M}
     expiry-fixed-delay: ${INVENTORY_EXPIRY_FIXED_DELAY:60000}
+    command-consumer-enabled: ${INVENTORY_COMMAND_CONSUMER_ENABLED:false}
+    command-topic: ${INVENTORY_COMMANDS_TOPIC:eshop.inventory.commands.v1}
+    command-group-id: ${INVENTORY_COMMAND_GROUP_ID:inventory-service-v1}
   security:
     allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
     required-audience: ${INVENTORY_REQUIRED_AUDIENCE:api-gateway}

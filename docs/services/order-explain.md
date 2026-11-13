@@ -110,7 +110,12 @@ tiếp mà ghi action vào `order_workflow_outbox` trong local transaction:
 Relay publish envelope version 1 sang `eshop.inventory.commands.v1` hoặc
 `eshop.payment.commands.v1`. Publish lỗi được retry exponential tối đa 5 phút;
 sau 10 lần chuyển `DEAD` để vận hành can thiệp. Relay mặc định tắt cho đến khi
-participant consumers sẵn sàng.
+participant consumers và Kafka được bật theo môi trường.
+
+Inventory participant đã consume `RESERVE_STOCK`, `CONFIRM_STOCK`,
+`RELEASE_STOCK`; dùng durable command inbox, batch reservation có compensation
+trong local transaction và phát result event cấp order qua transactional outbox.
+Payment participant consume `CREATE_PAYMENT` và `CANCEL_PAYMENT`.
 
 Chiều về, consumer nhận event version 1, kiểm tra `eventId`, ghi
 `order_integration_inbox`, rồi gửi command vào Aggregate. Các event contract đã
@@ -153,11 +158,11 @@ production schema. JPA repository dùng bind parameter, không nối SQL từ in
 
 | Hạng mục | Kết quả lần verify gần nhất |
 |---|---:|
-| Tests được phát hiện | 54 |
+| Tests được phát hiện | 55 |
 | Failures/errors | 0 |
 | Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
-| Line coverage | 83.42% (614/736) |
-| Branch coverage | 72.87% (231/317) |
+| Line coverage | 83.51% (618/740) |
+| Branch coverage | 73.04% (233/319) |
 | Gate | 80% line, 70% branch |
 
 Testcontainers integration test được viết để kiểm tra PostgreSQL
@@ -166,7 +171,8 @@ container test pass từ lần chạy bị skip.
 
 ## 10. Phần chưa hoàn tất để Order đạt DONE
 
-- Inventory chưa consume batch workflow command và phát result event cấp order;
+- Inventory đã consume batch workflow command, chống replay bằng inbox và phát
+  result event cấp order; granular stock audit event được Order bỏ qua;
 - Payment Service đã có Braintree Sandbox Hosted Fields/sale/refund làm demo mặc định;
   `PaymentRefunded` Kafka outbox dùng chung cho các provider. VNPay signed URL, verified/idempotent
   IPN, QUERYDR, refund, reconciliation và late-success recovery vẫn được giữ như adapter tùy chọn;

@@ -11,6 +11,7 @@ import java.util.UUID;
 
 public interface StockReservationRepository extends JpaRepository<StockReservation, UUID> {
     Optional<StockReservation> findByOrderIdAndSkuId(UUID orderId, UUID skuId);
+    List<StockReservation> findAllByOrderId(UUID orderId);
     List<StockReservation> findTop100ByStatusAndExpiresAtBeforeOrderByExpiresAt(
             ReservationStatus status, Instant expiresAt);
 }

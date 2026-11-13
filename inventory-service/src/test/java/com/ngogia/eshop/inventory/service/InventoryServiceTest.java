@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.List;
 import org.springframework.data.domain.PageImpl;
 import java.util.UUID;
 
@@ -158,6 +159,36 @@ class InventoryServiceTest {
         when(reservations.findByOrderIdAndSkuId(ORDER_ID, SKU_ID)).thenReturn(Optional.of(reservation));
         assertThatThrownBy(() -> service.reserve(ORDER_ID, SKU_ID, 3, METADATA))
                 .isInstanceOf(IdempotencyConflict.class);
+    }
+
+    @Test
+    void reservesBatchAndCompensatesEarlierLinesWhenOneIsRejected() {
+        UUID secondSku = UUID.fromString("00000000-0000-0000-0000-000000000102");
+        InventoryItem first = stocked(10);
+        InventoryItem second = InventoryItem.empty(secondSku, NOW);
+        when(inventoryItems.findByIdForUpdate(SKU_ID)).thenReturn(Optional.of(first));
+        when(inventoryItems.findByIdForUpdate(secondSku)).thenReturn(Optional.of(second));
+        when(reservations.findByOrderIdAndSkuId(ORDER_ID, SKU_ID)).thenReturn(Optional.empty());
+        when(reservations.findByOrderIdAndSkuId(ORDER_ID, secondSku)).thenReturn(Optional.empty());
+        when(reservations.save(any(StockReservation.class))).thenAnswer(invocation -> {
+            StockReservation saved = invocation.getArgument(0);
+            if (saved.getSkuId().equals(SKU_ID)) {
+                when(reservations.findByOrderIdAndSkuId(ORDER_ID, SKU_ID)).thenReturn(Optional.of(saved));
+            }
+            return saved;
+        });
+
+        var result = service.reserveAll(ORDER_ID, List.of(
+                new InventoryService.ReservationLine(SKU_ID, 2),
+                new InventoryService.ReservationLine(secondSku, 1)), METADATA);
+
+        assertThat(result.completed()).isFalse();
+        assertThat(result.rejectionReason()).contains("Insufficient stock");
+        assertThat(first.getReserved()).isZero();
+        ArgumentCaptor<StockLedgerEntry> entries = ArgumentCaptor.forClass(StockLedgerEntry.class);
+        verify(ledger, org.mockito.Mockito.times(2)).save(entries.capture());
+        assertThat(entries.getAllValues()).extracting(StockLedgerEntry::getOperation)
+                .containsExactly(LedgerOperation.RESERVE, LedgerOperation.RELEASE);
     }
 
     @Test
