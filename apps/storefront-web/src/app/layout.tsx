@@ -8,6 +8,8 @@ import "./admin-inventory.css";
 import "./admin-order.css";
 import "./admin-payment.css";
 import "./admin-observability.css";
+import "./payment-result.css";
+import "./polish.css";
 import { AuthControls } from "@/components/auth-controls";
 import { QueryProvider } from "@/providers/query-provider";
 import { SearchAutocomplete } from "@/components/search/search-autocomplete";

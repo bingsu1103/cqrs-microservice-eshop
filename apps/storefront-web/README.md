@@ -24,6 +24,11 @@ Copy `.env.example` to `.env.local`, import `keycloak/eshop-dev-realm.json` into
 the local Keycloak instance, retrieve the generated `storefront-bff` client
 secret and set it as `KEYCLOAK_CLIENT_SECRET`. Never commit `.env.local`.
 
+The compose stack mounts the `technology-eshop` login theme used by login,
+registration, password reset, email verification and MFA/passkey pages. If the
+realm was imported before the theme was added, select it under Realm settings →
+Themes, or recreate only the local Keycloak data volume before re-importing.
+
 Required dependencies:
 
 - Keycloak at `http://localhost:8081`;

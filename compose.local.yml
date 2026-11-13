@@ -124,6 +124,7 @@ services:
       - "8081:8080"
     volumes:
       - ./apps/storefront-web/keycloak/eshop-dev-realm.json:/opt/keycloak/data/import/eshop-dev-realm.json:ro
+      - ./apps/storefront-web/keycloak/themes/technology-eshop:/opt/keycloak/themes/technology-eshop:ro
       - keycloak-data:/opt/keycloak/data
 
   kafka:

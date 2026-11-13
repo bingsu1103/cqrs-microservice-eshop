@@ -2,6 +2,7 @@
   "realm": "eshop-dev",
   "enabled": true,
   "displayName": "Technology Eshop Development",
+  "loginTheme": "technology-eshop",
   "sslRequired": "none",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,

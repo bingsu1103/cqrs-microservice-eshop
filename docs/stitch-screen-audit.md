@@ -12,31 +12,31 @@ screen is not counted as a separate screen.
 
 | ID | Screen | Stitch screen ID | Status |
 |---|---|---|---|
-| C01 | Trang chủ storefront | `af35d5598c28468d985586a533f7b30a` | Generated, implementation started |
-| C02 | Catalog / kết quả tìm kiếm | `25ad2959f7674fe8b3e547afa90b58ad` | Generated |
-| C03 | Category landing: Bàn phím | `38c9af7d2a4a406e89a3ad4a9df84df2` | Generated |
-| C04 | Brand landing: Keychron | `7e13892da9bd449b953cc9cbf08d71a9` | Generated |
-| C05 | Product detail | `5d910a2d776148399dd912e67a156599` | Generated |
-| C06 | Search autocomplete overlay | `a0f09f49d404448fb9c6d3545fb7a68f` | Generated |
-| C07 | Đăng nhập Keycloak | `0a9db0e9c3644a05a852a1a2fe708fa9` | Generated |
-| C08 | Đăng ký tài khoản | `b4b4ad9448544a49935d1e940a2c5ead` | Generated |
-| C09 | Quên và đặt lại mật khẩu | `224b269131c44ab89229a0d755a8d521` | Generated |
-| C10 | Xác minh email và MFA/passkey | `2610ce9036cf457891f21f39891f3bdc` | Generated |
-| C11 | Giỏ hàng | `b7b684e569964d3da0d6cd1e78a81e08` | Generated |
-| C12 | Checkout: kiểm tra giỏ hàng | `7548de62e76544ee96f6ab43f8b40fed` | Generated |
-| C13 | Checkout: địa chỉ giao hàng | `bc8ad25488434325b9df5604d391d883` | Generated |
-| C14 | Checkout: review và payment method | `b224b9a0d92f43a8aa2af70947527157` | Generated |
-| C15 | Đang tạo đơn / Saga processing | `9bdec30e8b3c4b9e962131eb47dd8786` | Generated |
-| C16 | Braintree secure checkout | `967cbffbfd3d4e91bdcf49e37a976458` | Generated |
-| C17 | VNPay redirect / return verification | `f9421140834f41a69b6de0ca016a4a46` | Generated; optional adapter UI |
-| C18 | Kết quả thanh toán | `e163386df3004f459f62f741019207d8` | Generated |
-| C19 | Đặt hàng thành công | `83e4cffb17d6497484d8a696e59049c3` | Generated |
-| C20 | Tổng quan tài khoản | `ee2aafb2c4c24dfc97c74b822a7ed988` | Generated |
-| C21 | Danh sách đơn hàng | `e439f1ff8a8f410c92bcfbfa32c2917b` | Generated |
-| C22 | Chi tiết đơn hàng | `afbef1addef0418fa5e4fc4863b2561a` | Generated |
-| C23 | Hồ sơ và bảo mật | `5e2320abeff9410f87b46aea21024570` | Generated |
-| C24 | Auth/error và access states | `ddea54fc2a084d6fb378ebf3f3f3d723` | Generated |
-| C25 | System states | `176c5607123f4920ac1329f0ed37ef89` | Generated |
+| C01 | Trang chủ storefront | `af35d5598c28468d985586a533f7b30a` | Generated, implemented |
+| C02 | Catalog / kết quả tìm kiếm | `25ad2959f7674fe8b3e547afa90b58ad` | Generated, implemented |
+| C03 | Category landing: Bàn phím | `38c9af7d2a4a406e89a3ad4a9df84df2` | Generated, implemented |
+| C04 | Brand landing: Keychron | `7e13892da9bd449b953cc9cbf08d71a9` | Generated, implemented |
+| C05 | Product detail | `5d910a2d776148399dd912e67a156599` | Generated, implemented |
+| C06 | Search autocomplete overlay | `a0f09f49d404448fb9c6d3545fb7a68f` | Generated, implemented |
+| C07 | Đăng nhập Keycloak | `0a9db0e9c3644a05a852a1a2fe708fa9` | Generated; shared Keycloak login theme implemented |
+| C08 | Đăng ký tài khoản | `b4b4ad9448544a49935d1e940a2c5ead` | Generated; shared Keycloak login theme implemented |
+| C09 | Quên và đặt lại mật khẩu | `224b269131c44ab89229a0d755a8d521` | Generated; shared Keycloak login theme implemented |
+| C10 | Xác minh email và MFA/passkey | `2610ce9036cf457891f21f39891f3bdc` | Generated; shared Keycloak login theme implemented |
+| C11 | Giỏ hàng | `b7b684e569964d3da0d6cd1e78a81e08` | Generated, implemented |
+| C12 | Checkout: kiểm tra giỏ hàng | `7548de62e76544ee96f6ab43f8b40fed` | Generated, implemented |
+| C13 | Checkout: địa chỉ giao hàng | `bc8ad25488434325b9df5604d391d883` | Generated, implemented |
+| C14 | Checkout: review và payment method | `b224b9a0d92f43a8aa2af70947527157` | Generated, implemented |
+| C15 | Đang tạo đơn / Saga processing | `9bdec30e8b3c4b9e962131eb47dd8786` | Generated, implemented |
+| C16 | Braintree secure checkout | `967cbffbfd3d4e91bdcf49e37a976458` | Generated, implemented |
+| C17 | VNPay redirect / return verification | `f9421140834f41a69b6de0ca016a4a46` | Generated; safe browser-return verification implemented |
+| C18 | Kết quả thanh toán | `e163386df3004f459f62f741019207d8` | Generated, implemented |
+| C19 | Đặt hàng thành công | `83e4cffb17d6497484d8a696e59049c3` | Generated, implemented |
+| C20 | Tổng quan tài khoản | `ee2aafb2c4c24dfc97c74b822a7ed988` | Generated, implemented |
+| C21 | Danh sách đơn hàng | `e439f1ff8a8f410c92bcfbfa32c2917b` | Generated, implemented |
+| C22 | Chi tiết đơn hàng | `afbef1addef0418fa5e4fc4863b2561a` | Generated, implemented |
+| C23 | Hồ sơ và bảo mật | `5e2320abeff9410f87b46aea21024570` | Generated, implemented with truthful Keycloak boundary |
+| C24 | Auth/error và access states | `ddea54fc2a084d6fb378ebf3f3f3d723` | Generated, implemented |
+| C25 | System states | `176c5607123f4920ac1329f0ed37ef89` | Generated, implemented |
 
 ## Back-office screens
 
