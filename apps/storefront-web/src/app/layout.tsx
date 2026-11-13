@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./styles.css";
+import "./admin-media.css";
 import { AuthControls } from "@/components/auth-controls";
 import { QueryProvider } from "@/providers/query-provider";
 
