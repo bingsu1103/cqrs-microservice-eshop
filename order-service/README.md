@@ -15,6 +15,7 @@ Order ownership comes from JWT `sub`, never from request input.
 | `GET` | `/api/v1/orders?page=0&size=20` | List the authenticated customer's orders |
 | `GET` | `/api/v1/orders/{orderId}` | Read one owned order |
 | `POST` | `/api/v1/orders/{orderId}/cancel` | Start cancellation for one owned order |
+| `POST` | `/api/v1/admin/orders/{orderId}/force-cancel` | Operator recovery for a stuck unpaid order |
 
 Create requires `Authorization`, `Idempotency-Key` and a shipping-address body.
 Product, SKU, unit-price and quantity snapshots are taken from Cart Service's
@@ -46,8 +47,32 @@ mvn -pl order-service spring-boot:run
 | `ORDER_REQUIRED_AUDIENCE` | `api-gateway` |
 | `ORDER_WORKFLOW_RELAY_ENABLED` | `false` |
 | `ORDER_EVENT_CONSUMER_ENABLED` | `false` |
+| `ORDER_TIMEOUT_ENABLED` | `false` |
+| `ORDER_TIMEOUT_FIXED_DELAY` | `60000` ms |
+| `ORDER_STOCK_RESERVATION_TIMEOUT` | `PT5M` |
+| `ORDER_PAYMENT_START_TIMEOUT` | `PT5M` |
+| `ORDER_PAYMENT_COMPLETION_TIMEOUT` | `PT15M` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 
 Keep the two Kafka flags disabled until the corresponding Inventory and Payment
 command consumers are running. A published command is at-least-once; participant
 services must use `commandId` as their inbox/idempotency key.
+
+## Timeout và manual recovery
+
+Khi `ORDER_TIMEOUT_ENABLED=true`, scheduler đọc Mongo projection theo `status + updatedAt` và gửi
+`StartOrderCancellationCommand` cho các state `PENDING`, `STOCK_RESERVED`, `PAYMENT_PENDING` đã
+quá hạn. Vì nguồn deadline nằm trong persistent projection và command handler idempotent, service
+restart hoặc nhiều lần polling không làm mất timeout hay tạo transition trùng.
+
+Nếu cần xử lý ngay, `ORDER_MANAGER`/`ESHOP_ADMIN` gọi:
+
+```http
+POST /api/v1/admin/orders/{orderId}/force-cancel
+Content-Type: application/json
+
+{"reason":"Inventory participant unavailable"}
+```
+
+Endpoint chỉ cho phép order chưa thanh toán đang xử lý. Order `PAID`, `CONFIRMED`, `REFUNDED` hoặc
+`PAYMENT_RECOVERY_REQUIRED` phải đi qua refund/financial recovery, không được force-cancel.

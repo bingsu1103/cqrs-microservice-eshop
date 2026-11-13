@@ -152,8 +152,9 @@ public class OrderAggregate {
     @CommandHandler
     public void handle(StartOrderCancellationCommand command) {
         if (status == OrderStatus.CANCELLING || status == OrderStatus.CANCELLED) return;
-        if (status == OrderStatus.CONFIRMED || status == OrderStatus.PAID) {
-            throw new IllegalStateException("Paid or confirmed order requires refund workflow");
+        if (status != OrderStatus.PENDING && status != OrderStatus.STOCK_RESERVED
+                && status != OrderStatus.PAYMENT_PENDING && status != OrderStatus.PAYMENT_FAILED) {
+            throw new IllegalStateException("Only an unpaid in-progress order can be cancelled");
         }
         AggregateLifecycle.apply(new OrderCancellationStartedEvent(
                 orderId, requiredText(command.reason(), "Cancellation reason"), requiredTime(command.occurredAt())));

@@ -27,6 +27,7 @@ public class OrderSecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/api/v1/admin/orders/**").hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
                         .requestMatchers("/api/v1/orders/**", "/api/v1/orders").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter)))

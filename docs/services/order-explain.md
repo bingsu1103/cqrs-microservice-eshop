@@ -153,11 +153,11 @@ production schema. JPA repository dùng bind parameter, không nối SQL từ in
 
 | Hạng mục | Kết quả lần verify gần nhất |
 |---|---:|
-| Tests được phát hiện | 44 |
+| Tests được phát hiện | 48 |
 | Failures/errors | 0 |
 | Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
-| Line coverage | 80.62% (470/583) |
-| Branch coverage | 70.95% (171/241) |
+| Line coverage | 81.00% (503/621) |
+| Branch coverage | 70.52% (177/251) |
 | Gate | 80% line, 70% branch |
 
 Testcontainers integration test được viết để kiểm tra PostgreSQL
@@ -171,7 +171,8 @@ container test pass từ lần chạy bị skip.
   `PaymentRefunded` Kafka outbox dùng chung cho các provider. VNPay signed URL, verified/idempotent
   IPN, QUERYDR, refund, reconciliation và late-success recovery vẫn được giữ như adapter tùy chọn;
   còn sandbox E2E với merchant credential thật;
-- chưa có Saga deadline/timeout và manual recovery API/runbook;
+- timeout scheduler persistent đã xử lý `PENDING`, `STOCK_RESERVED`, `PAYMENT_PENDING` quá hạn;
+  manual `force-cancel` chỉ dành cho order chưa thanh toán và yêu cầu role operator;
 - chưa có shadow rebuild/swap job cho Order Mongo projection;
 - chưa chạy full Kafka happy path/compensation E2E qua ba service.
 

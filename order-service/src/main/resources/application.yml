@@ -45,6 +45,12 @@ eshop:
   clients:
     cart-url: ${CART_SERVICE_URI:http://localhost:8084}
   workflow:
+    timeout:
+      enabled: ${ORDER_TIMEOUT_ENABLED:false}
+      fixed-delay: ${ORDER_TIMEOUT_FIXED_DELAY:60000}
+      stock-reservation: ${ORDER_STOCK_RESERVATION_TIMEOUT:PT5M}
+      payment-start: ${ORDER_PAYMENT_START_TIMEOUT:PT5M}
+      payment-completion: ${ORDER_PAYMENT_COMPLETION_TIMEOUT:PT15M}
     relay:
       enabled: ${ORDER_WORKFLOW_RELAY_ENABLED:false}
       fixed-delay: ${ORDER_WORKFLOW_RELAY_FIXED_DELAY:1000}

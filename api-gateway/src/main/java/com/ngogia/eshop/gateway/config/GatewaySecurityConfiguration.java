@@ -50,6 +50,8 @@ public class GatewaySecurityConfiguration {
                         .hasAnyRole("INVENTORY_MANAGER", "ESHOP_ADMIN")
                         .pathMatchers("/api/v1/admin/payments/**")
                         .hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
+                        .pathMatchers("/api/v1/admin/orders/**")
+                        .hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
                         .pathMatchers("/api/v1/inventory/reservations/**")
                         .hasAnyRole("ORDER_MANAGER", "ESHOP_ADMIN")
                         .pathMatchers("/api/v1/admin/products/**", "/api/v1/admin/brands/**",

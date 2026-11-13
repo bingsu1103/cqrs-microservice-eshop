@@ -77,7 +77,7 @@ spring:
             - id: order-service
               uri: ${eshop.gateway.order-uri}
               predicates:
-                - Path=/api/v1/orders,/api/v1/orders/**
+                - Path=/api/v1/orders,/api/v1/orders/**,/api/v1/admin/orders/**
               filters:
                 - name: RequestRateLimiter
                   args:

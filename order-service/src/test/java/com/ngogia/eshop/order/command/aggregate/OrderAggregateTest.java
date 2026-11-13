@@ -111,7 +111,14 @@ class OrderAggregateTest {
                         new PaymentPendingEvent(ORDER_ID, "https://pay", T1),
                         new PaymentSucceededEvent(ORDER_ID, "pay-1", T1))
                 .when(new StartOrderCancellationCommand(ORDER_ID, "changed mind", T1.plusSeconds(1)))
-                .expectExceptionMessage("Paid or confirmed order requires refund workflow");
+                .expectExceptionMessage("Only an unpaid in-progress order can be cancelled");
+
+        fixture = new AggregateTestFixture<>(OrderAggregate.class);
+        fixture.given(placed(), new OrderCancellationStartedEvent(ORDER_ID, "timeout", T1),
+                        new OrderCancelledEvent(ORDER_ID, T1.plusSeconds(1)),
+                        new PaymentRecoveryRequiredEvent(ORDER_ID, "late-pay", "late success", T1.plusSeconds(2)))
+                .when(new StartOrderCancellationCommand(ORDER_ID, "force", T1.plusSeconds(3)))
+                .expectExceptionMessage("Only an unpaid in-progress order can be cancelled");
     }
 
     @Test
