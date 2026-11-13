@@ -82,6 +82,10 @@ Chạy toàn bộ automated software gate (Docker/Testcontainers + backend cover
 ./scripts/verify-software.sh
 ```
 
+Gate backend bao gồm system test Order–Inventory–Payment qua Kafka/PostgreSQL/MongoDB thật. Phần
+Braintree Sandbox bằng credential thật hiện được ghi rõ `BLOCKED / NOT DONE` trong
+`docs/software-release-readiness.md`; test double ở provider boundary không được tính là sandbox E2E.
+
 Dừng dependencies nhưng giữ data bằng:
 
 ```bash

@@ -1,5 +1,7 @@
 package com.ngogia.eshop.order.saga;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 import com.ngogia.eshop.order.command.event.OrderCancellationStartedEvent;
 import com.ngogia.eshop.order.command.event.OrderCancelledEvent;
 import com.ngogia.eshop.order.command.event.OrderConfirmedEvent;
@@ -17,6 +19,7 @@ import org.axonframework.spring.stereotype.Saga;
 import java.util.UUID;
 
 @Saga
+@JsonAutoDetect(fieldVisibility = Visibility.ANY)
 public class OrderSaga {
     private UUID orderId;
     private long amount;

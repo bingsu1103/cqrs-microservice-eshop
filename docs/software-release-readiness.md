@@ -12,7 +12,28 @@ Run from a clean checkout with Docker available:
 
 The command validates Compose, runs all backend unit/integration tests with Testcontainers and enforces the per-module JaCoCo gates (80% line, 70% branch), then runs the storefront lint, typecheck, tests, coverage gate, and production build.
 
+The backend reactor also includes `system-tests`. Its Order–Inventory–Payment scenario starts real
+Kafka, three PostgreSQL databases, and MongoDB; verifies the paid-order happy path and the
+insufficient-stock compensation path. Only the external Braintree SDK port is replaced by a
+test-only bean, so this is system evidence for the internal Saga, not provider-sandbox evidence.
+
+To run only that scenario:
+
+```bash
+mvn -pl system-tests -am \
+  -Dtest=OrderPaymentKafkaSystemTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+The three services used by this test keep their standard jar as the Maven dependency artifact and
+attach the runnable Spring Boot artifact as `*-exec.jar`. This lets a clean multi-module `verify`
+compile the downstream system-test module without unpacking `BOOT-INF`.
+
 ## Braintree Sandbox gate
+
+Status on 2026-11-13: **BLOCKED / NOT DONE**. No sandbox credential or verified VND merchant
+account is available in the local environment. This item is deliberately deferred and must not be
+reported as passed from the provider stub used by automated tests.
 
 Use only a Braintree **Sandbox** account. Copy the variable names from `.env.sandbox.example` into an untracked local environment file or export them in the current shell. Real values must never be committed.
 
@@ -44,4 +65,7 @@ Collector/Tempo deployment and a visual HTTP → Kafka trace remain Phase 9 runt
 
 ## Current boundary
 
-The software source and automated quality gates can be completed in this repository. Provider E2E requires sandbox credentials; container/GitOps/K3s work starts only after the software release gate and the deployment-profile decisions in the backlog are accepted.
+The Order, Inventory, and Payment source plus their internal Kafka Saga can be completed and
+verified in this repository. The only unfinished Payment evidence is the external Braintree
+Sandbox gate above. Container/GitOps/K3s work starts only after the software release gate and the
+deployment-profile decisions in the backlog are accepted.

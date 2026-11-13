@@ -1,6 +1,6 @@
 # Service implementation order
 
-Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold đã có nhưng chưa đúng architecture decision mới và chưa được commit.
+Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `BLOCKED` nghĩa là source đã hoàn tất nhưng bằng chứng bắt buộc phụ thuộc hệ thống/credential bên ngoài; `REWORK` nghĩa là scaffold đã có nhưng chưa đúng architecture decision mới và chưa được commit.
 
 | Thứ tự | Service/capability | Trạng thái | Exit criteria chính |
 |---:|---|---|---|
@@ -11,9 +11,9 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `REWORK` nghĩa là scaffold
 | 4 | API Gateway | DONE | Keycloak JWT + audience/roles, CORS allowlist, Catalog routing, Redis token bucket, request limit và UUID correlation ID |
 | 5 | Inventory Service | DONE | PostgreSQL ACID, immutable ledger, idempotent adjust/reserve/release/confirm, Kafka command inbox, batch Saga result events, expiry/outbox và concurrent no-oversell tests |
 | 6 | Cart Service | DONE | Redis cart TTL, ownership, checkout revalidation |
-| 7 | Order Service | IN PROGRESS | CQRS core, event/Saga store, Mongo projection/rebuild, Kafka outbox/inbox, Inventory/Payment participant contract, persistent timeout/manual recovery đã có; còn full Kafka E2E |
-| 8 | Payment Service | IN PROGRESS | Braintree Sandbox Hosted Fields/sale/refund/reconciliation là demo mặc định; VNPay adapter cũ được giữ; còn credential-local E2E và VND merchant account |
+| 7 | Order Service | DONE | CQRS core, event/Saga store, Mongo projection/rebuild, Kafka outbox/inbox, timeout/manual recovery và full Order–Inventory–Payment Kafka system test với happy path + insufficient-stock compensation |
+| 8 | Payment Service | BLOCKED | Source Braintree Sandbox Hosted Fields/sale/refund/reconciliation và Kafka system test đã hoàn tất; còn external sandbox E2E bằng credential thật và xác nhận merchant account hỗ trợ VND |
 | 9 | Notification Service | DONE | PostgreSQL inbox, Order enriched contract, Kafka consumer, versioned email templates, Mailpit SMTP, replay dedup và DEAD/DLT failure drill đã được verify runtime |
-| 10 | Cross-service hardening | IN PROGRESS | automated backend/frontend gate và HTTP/Kafka trace instrumentation đã có; còn provider E2E, contract freeze, security/performance/image gates |
+| 10 | Cross-service hardening | IN PROGRESS | automated backend/frontend gate, full Kafka Saga system test và HTTP/Kafka trace instrumentation đã có; còn external provider E2E, contract freeze, security/performance/image gates |
 
 Service CQRS đi theo vertical slice: command/controller → command → aggregate → event → projection → query → tests. Service thường đi theo controller → service → domain → repository → tests. Không tạo skeleton rỗng cho tất cả services cùng lúc.

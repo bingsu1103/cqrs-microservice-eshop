@@ -169,33 +169,36 @@ production schema. JPA repository dùng bind parameter, không nối SQL từ in
 
 | Hạng mục | Kết quả lần verify gần nhất |
 |---|---:|
-| Tests được phát hiện | 60 |
+| Tests được phát hiện | 61 |
 | Failures/errors | 0 |
-| Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
-| Line coverage | 84.99% (736/866) |
-| Branch coverage | 73.31% (250/341) |
+| Container test | passed với PostgreSQL và MongoDB thật qua Testcontainers |
+| Cross-service system test | passed với Kafka, 3 PostgreSQL, MongoDB; 2 business paths |
+| Line coverage | 89.49% (775/866) |
+| Branch coverage | 75.37% (257/341) |
 | Gate | 80% line, 70% branch |
 
-Testcontainers integration test được viết để kiểm tra PostgreSQL
-event/Saga/inbox/outbox và Mongo projection khi Docker khả dụng. Không suy diễn
-container test pass từ lần chạy bị skip.
+Testcontainers integration test kiểm tra PostgreSQL event/Saga/inbox/outbox và Mongo projection.
+System test chạy Order–Inventory–Payment qua Kafka thật cho cả thanh toán thành công và thiếu tồn
+kho. Braintree client là test double ở đúng provider boundary; không có fake provider trong runtime.
 
-## 10. Phần chưa hoàn tất để Order đạt DONE
+## 10. Trạng thái hoàn tất
 
 - Inventory đã consume batch workflow command, chống replay bằng inbox và phát
   result event cấp order; granular stock audit event được Order bỏ qua;
 - Payment Service đã có Braintree Sandbox Hosted Fields/sale/refund làm demo mặc định;
   `PaymentRefunded` Kafka outbox dùng chung cho các provider. VNPay signed URL, verified/idempotent
   IPN, QUERYDR, refund, reconciliation và late-success recovery vẫn được giữ như adapter tùy chọn;
-  còn sandbox E2E với merchant credential thật;
+  external sandbox E2E với merchant credential thật được ghi `BLOCKED` ở Payment và không chặn
+  việc xác nhận Order Saga nội bộ;
 - timeout scheduler persistent đã xử lý `PENDING`, `STOCK_RESERVED`, `PAYMENT_PENDING` quá hạn;
   manual `force-cancel` chỉ dành cho order chưa thanh toán và yêu cầu role operator;
 - shadow rebuild dừng projection processor, replay đến Axon head token, tạo index, atomic rename
   shadow/live có backup rollback rồi resume processor;
-- enriched notification outbox và consumer contract đã có; còn E2E thật qua
-  Kafka, PostgreSQL, Mailpit và failure drill;
-- chưa chạy full Kafka happy path/compensation E2E qua ba service.
+- enriched notification outbox và consumer contract đã được verify qua Kafka, PostgreSQL,
+  Mailpit và DEAD/DLT failure drill;
+- full Kafka happy path/insufficient-stock compensation qua ba service đã pass với hạ tầng thật;
+- trạng thái Saga được kiểm thử qua chu kỳ serialize/deserialize để tránh mất `orderId`, amount và
+  currency sau khi lưu xuống PostgreSQL.
 
-Vì các dependency này, Order Service vẫn là `IN PROGRESS`; phần CQRS core,
-PostgreSQL event/Saga persistence, Mongo projection và hai chiều Kafka contract
-đã có, nhưng chưa được gọi là hoàn thành end-to-end.
+Order Service đạt `DONE` trong phạm vi software/internal integration. External provider sandbox
+evidence được theo dõi riêng ở Payment Service và không bị trình bày sai thành bằng chứng đã chạy.

@@ -1,6 +1,6 @@
 # Payment Service — Braintree Sandbox checkout
 
-Trạng thái: `IN PROGRESS`.
+Trạng thái source/internal integration: `DONE`. External provider evidence: `BLOCKED / NOT DONE`.
 
 ## Ranh giới
 
@@ -87,5 +87,8 @@ reference để operator xử lý. Không tự động refund chỉ vì timeout 
 ## Việc còn lại
 
 - sandbox E2E thật với credential chỉ lưu local và thẻ test Braintree;
-- xác nhận sandbox merchant account VND;
-- full Order–Inventory–Payment Kafka E2E và failure drills.
+- xác nhận sandbox merchant account hỗ trợ VND.
+
+Full Order–Inventory–Payment Kafka system test đã pass với Kafka, ba PostgreSQL và MongoDB thật,
+gồm happy path và insufficient-stock compensation. Braintree SDK boundary trong test dùng test
+double; vì vậy kết quả này không thay thế hai bằng chứng sandbox còn bị chặn ở trên.
