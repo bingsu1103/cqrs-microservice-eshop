@@ -33,7 +33,7 @@ spring:
       mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
 
 server:
-  port: ${SERVER_PORT:8086}
+  port: ${SERVER_PORT:8087}
   shutdown: graceful
 
 management:

@@ -54,6 +54,9 @@ mvn -pl notification-service spring-boot:run
 mvn -pl api-gateway spring-boot:run
 ```
 
+Các cổng mặc định của application là Gateway `8080`, Keycloak `8081`, Catalog `8082`,
+Inventory `8083`, Cart `8084`, Order `8085`, Payment `8086` và Notification `8087`.
+
 Chạy UI/BFF ở terminal thứ tám:
 
 ```bash

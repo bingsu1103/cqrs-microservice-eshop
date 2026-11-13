@@ -107,7 +107,7 @@ Không tách Customer Service ở MVP. Keycloak lưu identity; địa chỉ chec
 - Inbox/dedup theo `eventId`; retry exponential backoff; hết retry chuyển DLT.
 - Template có version; không log email body chứa PII ở mức info.
 
-## 4. API đề xuất
+## 4. API hiện thực
 
 Prefix `/api/v1`; dùng OpenAPI 3.1, Problem Details (`application/problem+json`) và UTC ISO-8601.
 
@@ -116,25 +116,35 @@ Prefix `/api/v1`; dùng OpenAPI 3.1, Problem Details (`application/problem+json`
 | Method | Endpoint | Ghi chú |
 |---|---|---|
 | `GET` | `/catalog/products` | filter, sort, cursor/page |
-| `GET` | `/catalog/products/{slug}` | Mongo read model |
+| `GET` | `/catalog/products/{productId}` | Mongo read model theo ID |
+| `GET` | `/catalog/products/by-slug/{slug}` | Mongo read model theo slug |
+| `GET` | `/catalog/brands`, `/catalog/categories` | taxonomy active |
+| `GET` | `/catalog/brands/{slug}`, `/catalog/categories/{slug}` | taxonomy theo slug |
 | `GET` | `/inventory/skus/{skuId}/availability` | số lượng có thể làm mờ nếu cần |
-| `GET/PUT` | `/cart` | cart của principal hiện tại |
+| `GET/DELETE` | `/cart` | đọc hoặc xóa cart của principal hiện tại |
 | `POST` | `/cart/items` | validate quantity |
-| `PATCH/DELETE` | `/cart/items/{skuId}` | cập nhật/xóa |
+| `PUT/DELETE` | `/cart/items/{skuId}` | cập nhật/xóa |
+| `POST` | `/cart/validate` | revalidate trước checkout |
 | `POST` | `/orders` | bắt buộc `Idempotency-Key` |
 | `GET` | `/orders` | chỉ owner hoặc admin |
 | `GET` | `/orders/{orderId}` | order projection |
 | `POST` | `/orders/{orderId}/cancel` | command idempotent |
-| `POST` | `/payments/{orderId}/session` | trả provider redirect/client secret phù hợp |
-| `POST` | `/payments/webhooks/{provider}` | no browser auth; verify signature |
+| `GET` | `/payments/braintree/{providerReference}/client-token` | checkout detail và sandbox client token; yêu cầu JWT |
+| `POST` | `/payments/braintree/{providerReference}/checkout` | nhận Hosted Fields nonce; yêu cầu JWT |
+| `GET` | `/payments/vnpay/ipn` | server-to-server callback; public nhưng xác minh checksum |
 
 ### Admin
 
-- `/admin/products`, `/admin/skus`, `/admin/categories`, `/admin/brands`;
-- `/admin/inventory/adjustments`;
-- `/admin/orders/{id}/cancel`.
+- Catalog: `/admin/products`, `/admin/products/{productId}/media`, `/admin/brands`,
+  `/admin/categories`, `/admin/catalog/products`, `/admin/catalog/projections/rebuild`;
+- Inventory: `/admin/inventory/adjustments`, `/admin/inventory/skus/{skuId}/ledger`;
+- Order: `/admin/orders/{orderId}/force-cancel`, `/admin/orders/projections/rebuild`;
+- Payment: `/admin/payments/{paymentId}/refunds`,
+  `/admin/payments/{paymentId}/provider-query`.
 
-Admin endpoints yêu cầu realm/client role `eshop-admin`; write action ghi audit actor, IP/correlation ID và reason.
+Admin endpoints được Gateway và từng service kiểm tra theo role chuyên biệt
+`CATALOG_MANAGER`, `INVENTORY_MANAGER`, `ORDER_MANAGER` hoặc `ESHOP_ADMIN`; write action ghi
+audit actor, correlation ID, idempotency key và reason khi contract yêu cầu.
 
 ## 5. CQRS và consistency model
 
