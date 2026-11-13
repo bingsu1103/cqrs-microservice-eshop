@@ -1,0 +1,2 @@
+import { AdminIntegrationGap } from "@/features/admin/admin-integration-gap";
+export default function AdminOrderDetailPage() { return <AdminIntegrationGap title="Admin order detail" description="Force-cancel command đã có, nhưng admin detail/Saga/reservation/payment/notification query contract chưa có." endpoints={["GET /api/v1/admin/orders/{orderId}", "GET /api/v1/admin/orders/{orderId}/saga", "GET /api/v1/admin/orders/{orderId}/operations"]}/>; }
