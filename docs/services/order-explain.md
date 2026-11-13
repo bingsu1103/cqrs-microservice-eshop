@@ -153,11 +153,11 @@ production schema. JPA repository dùng bind parameter, không nối SQL từ in
 
 | Hạng mục | Kết quả lần verify gần nhất |
 |---|---:|
-| Tests được phát hiện | 48 |
+| Tests được phát hiện | 54 |
 | Failures/errors | 0 |
 | Container test trong lần chạy hiện tại | 1 skipped vì Docker socket không khả dụng |
-| Line coverage | 81.00% (503/621) |
-| Branch coverage | 70.52% (177/251) |
+| Line coverage | 83.42% (614/736) |
+| Branch coverage | 72.87% (231/317) |
 | Gate | 80% line, 70% branch |
 
 Testcontainers integration test được viết để kiểm tra PostgreSQL
@@ -173,7 +173,8 @@ container test pass từ lần chạy bị skip.
   còn sandbox E2E với merchant credential thật;
 - timeout scheduler persistent đã xử lý `PENDING`, `STOCK_RESERVED`, `PAYMENT_PENDING` quá hạn;
   manual `force-cancel` chỉ dành cho order chưa thanh toán và yêu cầu role operator;
-- chưa có shadow rebuild/swap job cho Order Mongo projection;
+- shadow rebuild dừng projection processor, replay đến Axon head token, tạo index, atomic rename
+  shadow/live có backup rollback rồi resume processor;
 - chưa chạy full Kafka happy path/compensation E2E qua ba service.
 
 Vì các dependency này, Order Service vẫn là `IN PROGRESS`; phần CQRS core,

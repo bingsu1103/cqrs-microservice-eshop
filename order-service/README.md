@@ -16,6 +16,7 @@ Order ownership comes from JWT `sub`, never from request input.
 | `GET` | `/api/v1/orders/{orderId}` | Read one owned order |
 | `POST` | `/api/v1/orders/{orderId}/cancel` | Start cancellation for one owned order |
 | `POST` | `/api/v1/admin/orders/{orderId}/force-cancel` | Operator recovery for a stuck unpaid order |
+| `POST` | `/api/v1/admin/orders/projections/rebuild` | Rebuild Mongo read model from the event store |
 
 Create requires `Authorization`, `Idempotency-Key` and a shipping-address body.
 Product, SKU, unit-price and quantity snapshots are taken from Cart Service's
@@ -76,3 +77,14 @@ Content-Type: application/json
 
 Endpoint chỉ cho phép order chưa thanh toán đang xử lý. Order `PAID`, `CONFIRMED`, `REFUNDED` hoặc
 `PAYMENT_RECOVERY_REQUIRED` phải đi qua refund/financial recovery, không được force-cancel.
+
+## Projection rebuild
+
+Admin rebuild khóa để chỉ chạy một job, dừng processor `order-projection`, chụp Axon head token rồi
+replay event store vào `order_views_shadow_*`. Sau khi tạo index, MongoDB rename collection live
+sang backup và shadow sang live. Nếu rename thất bại, backup được phục hồi; processor luôn được
+khởi động lại. Event phát sinh sau head token được processor xử lý khi resume.
+
+Rebuild hiện là thao tác maintenance cho một Order Service replica. Trước khi gọi endpoint, scale
+Order Service về một replica; local rebuild lock và processor shutdown chưa phải distributed lock
+cho nhiều replica cùng chạy.
