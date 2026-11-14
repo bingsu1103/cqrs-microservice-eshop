@@ -6,6 +6,7 @@ import "./system-state.css";
 import "./admin-operations.css";
 import "./admin-inventory.css";
 import "./admin-order.css";
+import "./admin-order-detail.css";
 import "./admin-payment.css";
 import "./admin-observability.css";
 import "./payment-result.css";

@@ -40,6 +40,9 @@ ràng. Cart và Inventory vẫn là MVC vì không cần Event Sourcing.
 | `GET` | `/api/v1/orders` | Trang đơn của JWT subject, size 1–100 |
 | `GET` | `/api/v1/orders/{id}` | Chi tiết nếu đúng owner; ngược lại `404` |
 | `POST` | `/api/v1/orders/{id}/cancel` | Phát lệnh bắt đầu compensation nếu được phép |
+| `GET` | `/api/v1/admin/orders` | Danh sách vận hành, lọc theo trạng thái, từ khóa, khoảng thời gian và phân trang |
+| `GET` | `/api/v1/admin/orders/{id}` | Chi tiết projection của đơn cho vận hành |
+| `POST` | `/api/v1/admin/orders/{id}/force-cancel` | Hủy cưỡng bức đơn với lý do audit khi trạng thái cho phép |
 
 Body tạo đơn chỉ chứa shipping address. Giá, SKU và quantity được Order gọi
 `POST /api/v1/cart/validate` bằng chính bearer token để lấy snapshot phía server.

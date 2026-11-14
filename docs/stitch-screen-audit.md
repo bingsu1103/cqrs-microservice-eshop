@@ -54,8 +54,8 @@ screen is not counted as a separate screen.
 | A10 | Stock adjustment | `8f98baf758384e8190325ba3e0b02d36` | Generated, implemented |
 | A11 | Stock ledger | `764fd3f709a346f3bff3ecfca9abb065` | Generated, implemented |
 | A12 | Reservations monitor | `5571a68d791c4ddab6f9abc00bacd061` | Generated; lookup/release implemented, list API gap noted |
-| A13 | Orders operations list | `8f8d0365c6ff4b61b04fd1fe25fcdf36` | Generated; admin list API gap screen implemented |
-| A14 | Admin order detail | `0b7e3c6270594cefa24e71a331ceb5e0` | Generated; admin detail/Saga APIs gap screen implemented |
+| A13 | Orders operations list | `8f8d0365c6ff4b61b04fd1fe25fcdf36` | Generated, admin read model implemented |
+| A14 | Admin order detail | `0b7e3c6270594cefa24e71a331ceb5e0` | Generated, detail and force-cancel recovery implemented |
 | A15 | Order projection maintenance | `aaed9166e21b4c05bcd48b8f8b4427e4` | Generated, implemented |
 | A16 | Payments list | `b71367ca0ba643b2b403817fa6628659` | Generated; read-model API gap screen implemented |
 | A17 | Payment detail / provider verification | `fdfb635acc574a56af1481c721cbdf11` | Generated; VNPay provider-query implemented, detail API gap noted |
