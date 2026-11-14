@@ -1,8 +1,11 @@
 package com.ngogia.eshop.catalog.query.controller;
 
 import com.ngogia.eshop.catalog.query.model.ProductPageResponse;
+import com.ngogia.eshop.catalog.query.model.ProductResponse;
 import com.ngogia.eshop.catalog.query.model.ProductSort;
+import com.ngogia.eshop.catalog.query.queries.GetProductByIdQuery;
 import com.ngogia.eshop.catalog.query.queries.ListProductsQuery;
+import com.ngogia.eshop.catalog.shared.exception.ProductNotFoundException;
 import com.ngogia.eshop.catalog.shared.model.ProductStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -11,6 +14,7 @@ import org.axonframework.messaging.responsetypes.ResponseTypes;
 import org.axonframework.queryhandling.QueryGateway;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,5 +50,12 @@ public class ProductAdminQueryController {
                 ),
                 ResponseTypes.instanceOf(ProductPageResponse.class)
         ).join();
+    }
+
+    @GetMapping("/{productId}")
+    public ProductResponse get(@PathVariable UUID productId) {
+        return queryGateway.query(new GetProductByIdQuery(productId, null),
+                        ResponseTypes.optionalInstanceOf(ProductResponse.class))
+                .join().orElseThrow(() -> new ProductNotFoundException(productId.toString()));
     }
 }

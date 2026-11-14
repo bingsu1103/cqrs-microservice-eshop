@@ -352,6 +352,7 @@ Yêu cầu realm role `CATALOG_MANAGER` hoặc `ESHOP_ADMIN`.
 | `PUT` | `/api/v1/admin/products/{productId}` | Cập nhật Product |
 | `PATCH` | `/api/v1/admin/products/{productId}/status` | Đổi trạng thái |
 | `GET` | `/api/v1/admin/catalog/products` | Tìm Product mọi trạng thái |
+| `GET` | `/api/v1/admin/catalog/products/{productId}` | Đọc chi tiết DRAFT/ACTIVE/ARCHIVED để edit và quản lý media |
 | `POST` | `/api/v1/admin/products/{productId}/media/upload-url` | Tạo presigned URL |
 | `PUT` | `/api/v1/admin/products/{productId}/media` | Lưu metadata media |
 

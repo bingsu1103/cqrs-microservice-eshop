@@ -45,7 +45,7 @@ screen is not counted as a separate screen.
 | A01 | Admin dashboard | `4d7b07ce69c54140b33e231b7de1df1b` | Generated, implemented |
 | A02 | Product management list | `3235b7f9d29c4e668ff22e5fb63f6e38` | Generated, implemented |
 | A03 | Create product wizard | `464a68b20d494e9798691c1eafd54009` | Generated, implemented |
-| A04 | Edit product | `3366c081da5e4154844a2edf7b76de65` | Generated; ACTIVE hydrate implemented, admin detail API gap noted |
+| A04 | Edit product | `3366c081da5e4154844a2edf7b76de65` | Generated, admin detail hydrates DRAFT/ACTIVE/ARCHIVED |
 | A05 | Product media manager | `4567464b3b44477fa8b7dc2e65bbb19e` | Generated, implemented |
 | A06 | Brand management | `57d6736b3d144e55995b457faff6f1e7` | Generated, implemented |
 | A07 | Category management | `06f6a3320cce4e499793aa65c8924179` | Generated, implemented |
