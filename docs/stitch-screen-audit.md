@@ -63,7 +63,7 @@ screen is not counted as a separate screen.
 | A19 | Payment reconciliation queue | `af119828e2be41bf847b7a06fd9ccbc5` | Generated, stale pending queue implemented |
 | A20 | Notification deliveries | `e379d1893a0a40f08e10e7c59d6def98` | Generated, redacted list/stats read model implemented |
 | A21 | Notification delivery detail | `116fb2885ed44faab416bf9aba9a3418` | Generated, redacted detail and DEAD-only retry implemented |
-| A22 | Technical operations overview | `624bcaf3665747918b4ba02f75fde615` | Generated; secured operations aggregate API gap implemented |
+| A22 | Technical operations overview | `624bcaf3665747918b4ba02f75fde615` | Generated, secured operations aggregate implemented |
 | A23 | Back-office authorization states | `0708bd3dce1e445b8873f067aa23905f` | Generated; fail-closed route gate implemented |
 
 ## Implementation mapping
