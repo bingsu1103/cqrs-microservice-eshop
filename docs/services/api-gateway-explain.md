@@ -193,6 +193,11 @@ CSRF bị disable tại Gateway vì Gateway là stateless Resource Server nhận
 token, không xác thực bằng browser cookie. CSRF đã được xử lý tại BFF trước khi
 mutation được gửi tới Gateway.
 
+`GET /api/v1/admin/operations/overview` là aggregate nội bộ của Gateway cho
+`ESHOP_ADMIN`. Gateway gọi readiness probe của sáu business service với timeout
+2 giây và chỉ trả `UP/DOWN` cùng latency; raw Actuator payload không được chuyển
+tiếp ra browser.
+
 ## 9. CORS
 
 `CorsConfigurationSource` dùng exact-origin allowlist, mặc định:
