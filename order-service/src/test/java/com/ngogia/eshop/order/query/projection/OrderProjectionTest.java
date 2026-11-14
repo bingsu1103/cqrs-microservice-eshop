@@ -69,7 +69,7 @@ class OrderProjectionTest {
 
         assertThat(projection.handle(new GetOrderQuery(ORDER_ID, "customer-1", false))).isPresent();
         assertThat(projection.handle(new GetOrderQuery(ORDER_ID, "admin", true))).isPresent();
-        assertThat(projection.handle(new ListCustomerOrdersQuery("customer-1", 0, 20)).content()).hasSize(1);
+        assertThat(projection.handle(new ListCustomerOrdersQuery("customer-1", null, 0, 20)).content()).hasSize(1);
     }
 
     @Test

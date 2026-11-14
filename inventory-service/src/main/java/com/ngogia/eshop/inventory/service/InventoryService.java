@@ -80,6 +80,24 @@ public class InventoryService {
     }
 
     @Transactional(readOnly = true)
+    public List<InventoryResponse> inventoryBatch(List<UUID> skuIds) {
+        if (skuIds == null || skuIds.isEmpty()) {
+            throw new IllegalArgumentException("SKU IDs must not be empty");
+        }
+        List<UUID> distinctSkuIds = skuIds.stream().distinct().toList();
+        if (distinctSkuIds.size() > 200) {
+            throw new IllegalArgumentException("A maximum of 200 SKU IDs is allowed");
+        }
+        Map<UUID, InventoryItem> bySkuId = inventoryItems.findAllById(distinctSkuIds).stream()
+                .collect(java.util.stream.Collectors.toMap(InventoryItem::getSkuId, item -> item));
+        return distinctSkuIds.stream()
+                .map(bySkuId::get)
+                .filter(java.util.Objects::nonNull)
+                .map(this::inventoryResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ReservationPageResponse listReservations(ReservationStatus status, UUID orderId, UUID skuId,
                                                     Instant expiresBefore, int page, int size) {
         validatePage(page, size);

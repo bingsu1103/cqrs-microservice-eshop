@@ -113,7 +113,10 @@ public class OrderProjection {
     @QueryHandler
     public OrderPageResponse handle(ListCustomerOrdersQuery query) {
         var page = PageRequest.of(query.page(), query.size(), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return OrderPageResponse.from(repository.findAllByCustomerId(query.customerId(), page));
+        var result = query.statuses() == null || query.statuses().isEmpty()
+                ? repository.findAllByCustomerId(query.customerId(), page)
+                : repository.findAllByCustomerIdAndStatusIn(query.customerId(), query.statuses(), page);
+        return OrderPageResponse.from(result);
     }
 
     private void update(java.util.UUID orderId, long sequence, OrderStatus status, java.time.Instant updatedAt,

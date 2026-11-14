@@ -15,6 +15,7 @@ import "./admin-operations-read.css";
 import "./admin-notification.css";
 import "./payment-result.css";
 import "./polish.css";
+import "./audit-fixes.css";
 import { AuthControls } from "@/components/auth-controls";
 import { QueryProvider } from "@/providers/query-provider";
 import { SearchAutocomplete } from "@/components/search/search-autocomplete";

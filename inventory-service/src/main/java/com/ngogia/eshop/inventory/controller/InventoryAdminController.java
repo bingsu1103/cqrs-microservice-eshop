@@ -4,6 +4,7 @@ import com.ngogia.eshop.inventory.dto.AdjustStockRequest;
 import com.ngogia.eshop.inventory.dto.StockAdjustmentResponse;
 import com.ngogia.eshop.inventory.dto.StockLedgerResponse;
 import com.ngogia.eshop.inventory.dto.InventoryPageResponse;
+import com.ngogia.eshop.inventory.dto.InventoryResponse;
 import com.ngogia.eshop.inventory.dto.ReleaseReservationRequest;
 import com.ngogia.eshop.inventory.dto.ReservationPageResponse;
 import com.ngogia.eshop.inventory.dto.ReservationResponse;
@@ -21,6 +22,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/admin/inventory")
@@ -61,6 +65,13 @@ public class InventoryAdminController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return inventoryService.listInventory(skuId, lowStock, threshold, page, size);
+    }
+
+    @GetMapping("/skus/batch")
+    public List<InventoryResponse> inventoryBatch(
+            @RequestParam List<UUID> skuIds
+    ) {
+        return inventoryService.inventoryBatch(skuIds);
     }
 
     @GetMapping("/reservations")

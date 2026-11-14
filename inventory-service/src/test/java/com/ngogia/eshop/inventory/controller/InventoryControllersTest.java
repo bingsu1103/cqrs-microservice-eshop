@@ -62,10 +62,12 @@ class InventoryControllersTest {
 
         var controller = new InventoryAdminController(service);
         controller.inventory(SKU_ID, true, 5, 1, 10);
+        controller.inventoryBatch(List.of(SKU_ID));
         controller.reservations(ReservationStatus.ACTIVE, ORDER_ID, SKU_ID, NOW, 0, 25);
         controller.releaseReservation(ORDER_ID, SKU_ID, new ReleaseReservationRequest("manual recovery"),
                 CORRELATION_ID.toString(), jwtAuthentication());
         verify(service).listInventory(SKU_ID, true, 5, 1, 10);
+        verify(service).inventoryBatch(List.of(SKU_ID));
         verify(service).listReservations(ReservationStatus.ACTIVE, ORDER_ID, SKU_ID, NOW, 0, 25);
         verify(service).release(org.mockito.ArgumentMatchers.eq(ORDER_ID),
                 org.mockito.ArgumentMatchers.eq(SKU_ID), org.mockito.ArgumentMatchers.eq("manual recovery"),

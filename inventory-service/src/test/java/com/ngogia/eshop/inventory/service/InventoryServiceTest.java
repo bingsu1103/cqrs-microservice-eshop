@@ -87,6 +87,20 @@ class InventoryServiceTest {
     }
 
     @Test
+    void returnsExistingInventoryForCatalogSkuBatchInRequestedOrder() {
+        UUID missingSkuId = UUID.fromString("00000000-0000-0000-0000-000000000102");
+        InventoryItem item = stocked(10);
+        when(inventoryItems.findAllById(List.of(missingSkuId, SKU_ID))).thenReturn(List.of(item));
+
+        var response = service.inventoryBatch(List.of(missingSkuId, SKU_ID, SKU_ID));
+
+        assertThat(response).singleElement().satisfies(stock ->
+                assertThat(stock.skuId()).isEqualTo(SKU_ID));
+        assertThatThrownBy(() -> service.inventoryBatch(List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void listsReservationsWithInventorySnapshot() {
         InventoryItem item = stocked(10);
         StockReservation reservation = reservation(2);

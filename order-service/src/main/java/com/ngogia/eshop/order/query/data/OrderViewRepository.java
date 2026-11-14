@@ -13,5 +13,6 @@ import java.util.UUID;
 public interface OrderViewRepository extends MongoRepository<OrderView, UUID> {
     Optional<OrderView> findByOrderIdAndCustomerId(UUID orderId, String customerId);
     Page<OrderView> findAllByCustomerId(String customerId, Pageable pageable);
+    Page<OrderView> findAllByCustomerIdAndStatusIn(String customerId, List<OrderStatus> statuses, Pageable pageable);
     List<OrderView> findTop50ByStatusAndUpdatedAtBeforeOrderByUpdatedAtAsc(OrderStatus status, Instant cutoff);
 }

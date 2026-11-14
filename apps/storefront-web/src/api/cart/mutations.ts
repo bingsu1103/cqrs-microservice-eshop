@@ -1,5 +1,6 @@
 import { apiRequest } from "@/api/core/client";
 import { cartSchema, cartValidationSchema } from "@/api/cart/schemas";
+import { z } from "zod";
 
 export const cartKeys = { all: ["cart"] as const, current: () => [...cartKeys.all, "current"] as const };
 
@@ -14,5 +15,6 @@ export const cartApi = {
   removeItem: (skuId: string) => apiRequest({
     path: `/api/v1/cart/items/${encodeURIComponent(skuId)}`, method: "DELETE", schema: cartSchema,
   }),
+  clear: () => apiRequest({ path: "/api/v1/cart", method: "DELETE", schema: z.undefined() }),
   validate: () => apiRequest({ path: "/api/v1/cart/validate", method: "POST", schema: cartValidationSchema }),
 };

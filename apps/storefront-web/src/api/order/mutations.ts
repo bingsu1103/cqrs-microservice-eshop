@@ -3,11 +3,11 @@ import { orderCommandResponseSchema, orderPageSchema, orderSchema, type Shipping
 import { z } from "zod";
 
 export type AdminOrderListParams={status?:string;q?:string;createdFrom?:string;createdTo?:string;page?:number;size?:number};
-export const orderKeys={all:["orders"] as const,list:(page=0)=>["orders","list",page] as const,detail:(id:string)=>["orders","detail",id] as const,adminList:(params:AdminOrderListParams)=>["orders","admin","list",params] as const,adminDetail:(id:string)=>["orders","admin","detail",id] as const};
+export const orderKeys={all:["orders"] as const,list:(page=0,status?:string)=>["orders","list",page,status] as const,detail:(id:string)=>["orders","detail",id] as const,adminList:(params:AdminOrderListParams)=>["orders","admin","list",params] as const,adminDetail:(id:string)=>["orders","admin","detail",id] as const};
 
 export const orderApi={
  create:(shippingAddress:ShippingAddress)=>apiRequest({path:"/api/v1/orders",method:"POST",body:{shippingAddress},schema:orderCommandResponseSchema}),
- list:(page=0,size=20)=>apiRequest({path:"/api/v1/orders",search:{page,size},schema:orderPageSchema}),
+ list:(page=0,size=20,status?:string)=>apiRequest({path:"/api/v1/orders",search:{page,size,status},schema:orderPageSchema}),
  detail:(id:string)=>apiRequest({path:`/api/v1/orders/${encodeURIComponent(id)}`,schema:orderSchema}),
  cancel:(id:string)=>apiRequest({path:`/api/v1/orders/${encodeURIComponent(id)}/cancel`,method:"POST",schema:orderCommandResponseSchema}),
  adminList:(params:AdminOrderListParams)=>apiRequest({path:"/api/v1/admin/orders",search:params,schema:orderPageSchema}),
