@@ -88,5 +88,6 @@ public class Refund {
     public String getResponseCode() { return responseCode; }
     public String getReason() { return reason; }
     public String getCreatedBy() { return createdBy; }
+    public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

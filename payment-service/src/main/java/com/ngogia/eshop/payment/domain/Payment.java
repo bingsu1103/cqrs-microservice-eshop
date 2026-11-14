@@ -142,7 +142,9 @@ public class Payment {
     public String getProviderTxnRef() { return providerTxnRef; }
     public String getProviderPaymentId() { return providerPaymentId; }
     public String getPaymentUrl() { return paymentUrl; }
+    public String getFailureCode() { return failureCode; }
     public UUID getIdempotencyKey() { return idempotencyKey; }
+    public long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

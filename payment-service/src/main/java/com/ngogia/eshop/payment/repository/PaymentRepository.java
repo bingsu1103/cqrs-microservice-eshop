@@ -4,6 +4,7 @@ import com.ngogia.eshop.payment.domain.Payment;
 import com.ngogia.eshop.payment.domain.PaymentStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 
 import java.time.Instant;
@@ -11,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+public interface PaymentRepository extends JpaRepository<Payment, UUID>, JpaSpecificationExecutor<Payment> {
     Optional<Payment> findByOrderId(UUID orderId);
 
     Optional<Payment> findOneByProviderTxnRef(String providerTxnRef);

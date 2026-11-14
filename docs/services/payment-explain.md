@@ -45,6 +45,9 @@ provider trong runtime.
 Hai admin endpoint yêu cầu JWT role `ORDER_MANAGER` hoặc `ESHOP_ADMIN` ở cả Gateway và
 Payment Service:
 
+- `GET /api/v1/admin/payments` trả danh sách phân trang, lọc theo status, provider và payment/order/provider reference;
+- `GET /api/v1/admin/payments/{paymentId}` trả payment, số tiền còn có thể hoàn và toàn bộ lịch sử refund;
+- `GET /api/v1/admin/payments/reconciliation` trả queue `PENDING/REFUND_PENDING` đã cũ hơn ngưỡng, chỉ để quan sát và điều tra;
 - `POST /api/v1/admin/payments/{paymentId}/provider-query` ký request `querydr`, xác minh
   checksum response rồi trả trạng thái authoritative từ VNPay. Endpoint này hiện chỉ đọc để
   operator điều tra, chưa tự reconcile local state;

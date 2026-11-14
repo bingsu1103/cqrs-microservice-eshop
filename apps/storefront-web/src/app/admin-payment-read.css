@@ -1,0 +1,1 @@
+.payment-detail-search{display:flex;gap:8px}.payment-detail-search input{flex:1}.refund-history{display:grid;gap:7px;padding:14px 0;border-top:1px solid var(--line)}.refund-history>div{display:flex;align-items:center;justify-content:space-between}.refund-history small{color:#64748b}.reconciliation-note{margin-top:18px}

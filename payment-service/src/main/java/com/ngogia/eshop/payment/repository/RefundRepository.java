@@ -26,4 +26,5 @@ public interface RefundRepository extends JpaRepository<Refund, UUID> {
                                          @Param("statuses") Collection<RefundStatus> statuses);
 
     List<Refund> findTop50ByStatusAndUpdatedAtBeforeOrderByUpdatedAtAsc(RefundStatus status, Instant cutoff);
+    List<Refund> findByPaymentIdOrderByCreatedAtDesc(UUID paymentId);
 }

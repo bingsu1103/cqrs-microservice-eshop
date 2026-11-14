@@ -9,6 +9,7 @@ import "./admin-inventory-operations.css";
 import "./admin-order.css";
 import "./admin-order-detail.css";
 import "./admin-payment.css";
+import "./admin-payment-read.css";
 import "./admin-observability.css";
 import "./payment-result.css";
 import "./polish.css";

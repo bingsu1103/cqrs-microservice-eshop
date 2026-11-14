@@ -57,10 +57,10 @@ screen is not counted as a separate screen.
 | A13 | Orders operations list | `8f8d0365c6ff4b61b04fd1fe25fcdf36` | Generated, admin read model implemented |
 | A14 | Admin order detail | `0b7e3c6270594cefa24e71a331ceb5e0` | Generated, detail and force-cancel recovery implemented |
 | A15 | Order projection maintenance | `aaed9166e21b4c05bcd48b8f8b4427e4` | Generated, implemented |
-| A16 | Payments list | `b71367ca0ba643b2b403817fa6628659` | Generated; read-model API gap screen implemented |
-| A17 | Payment detail / provider verification | `fdfb635acc574a56af1481c721cbdf11` | Generated; VNPay provider-query implemented, detail API gap noted |
-| A18 | Refund workflow | `04d64add620546c595982d308cf77394` | Generated; refund command implemented, read API gap noted |
-| A19 | Payment reconciliation queue | `af119828e2be41bf847b7a06fd9ccbc5` | Generated; reconciliation read API gap screen implemented |
+| A16 | Payments list | `b71367ca0ba643b2b403817fa6628659` | Generated, filterable payment read model implemented |
+| A17 | Payment detail / provider verification | `fdfb635acc574a56af1481c721cbdf11` | Generated, detail/refund history and VNPay provider query implemented |
+| A18 | Refund workflow | `04d64add620546c595982d308cf77394` | Generated, refundable balance validation and refund command implemented |
+| A19 | Payment reconciliation queue | `af119828e2be41bf847b7a06fd9ccbc5` | Generated, stale pending queue implemented |
 | A20 | Notification deliveries | `e379d1893a0a40f08e10e7c59d6def98` | Generated; notification admin API gap screen implemented |
 | A21 | Notification delivery detail | `116fb2885ed44faab416bf9aba9a3418` | Generated; detail/retry API gap screen implemented |
 | A22 | Technical operations overview | `624bcaf3665747918b4ba02f75fde615` | Generated; secured operations aggregate API gap implemented |
