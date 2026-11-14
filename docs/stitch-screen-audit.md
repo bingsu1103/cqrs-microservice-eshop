@@ -50,10 +50,10 @@ screen is not counted as a separate screen.
 | A06 | Brand management | `57d6736b3d144e55995b457faff6f1e7` | Generated, implemented |
 | A07 | Category management | `06f6a3320cce4e499793aa65c8924179` | Generated, implemented |
 | A08 | Catalog projection maintenance | `2d63a82635eb428e803224725a10ea2a` | Generated, implemented |
-| A09 | Inventory overview | `384a313989434c67b4039bf2e03cc249` | Generated; implemented as SKU lookup due API gap |
+| A09 | Inventory overview | `384a313989434c67b4039bf2e03cc249` | Generated, paged inventory read model implemented |
 | A10 | Stock adjustment | `8f98baf758384e8190325ba3e0b02d36` | Generated, implemented |
 | A11 | Stock ledger | `764fd3f709a346f3bff3ecfca9abb065` | Generated, implemented |
-| A12 | Reservations monitor | `5571a68d791c4ddab6f9abc00bacd061` | Generated; lookup/release implemented, list API gap noted |
+| A12 | Reservations monitor | `5571a68d791c4ddab6f9abc00bacd061` | Generated, filter/list and audited manual release implemented |
 | A13 | Orders operations list | `8f8d0365c6ff4b61b04fd1fe25fcdf36` | Generated, admin read model implemented |
 | A14 | Admin order detail | `0b7e3c6270594cefa24e71a331ceb5e0` | Generated, detail and force-cancel recovery implemented |
 | A15 | Order projection maintenance | `aaed9166e21b4c05bcd48b8f8b4427e4` | Generated, implemented |

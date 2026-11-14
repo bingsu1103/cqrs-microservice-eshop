@@ -7,6 +7,8 @@ import com.ngogia.eshop.inventory.domain.ReservationStatus;
 import com.ngogia.eshop.inventory.domain.StockLedgerEntry;
 import com.ngogia.eshop.inventory.domain.StockReservation;
 import com.ngogia.eshop.inventory.dto.InventoryResponse;
+import com.ngogia.eshop.inventory.dto.InventoryPageResponse;
+import com.ngogia.eshop.inventory.dto.ReservationPageResponse;
 import com.ngogia.eshop.inventory.dto.ReservationResponse;
 import com.ngogia.eshop.inventory.dto.StockAdjustmentResponse;
 import com.ngogia.eshop.inventory.dto.StockLedgerResponse;
@@ -19,6 +21,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -59,6 +63,44 @@ public class InventoryService {
     public InventoryResponse availability(UUID skuId) {
         return inventoryItems.findById(skuId).map(this::inventoryResponse)
                 .orElseThrow(() -> new InventoryNotFound(skuId));
+    }
+
+    @Transactional(readOnly = true)
+    public InventoryPageResponse listInventory(UUID skuId, boolean lowStock, long threshold, int page, int size) {
+        validatePage(page, size);
+        if (threshold < 0) throw new IllegalArgumentException("Low-stock threshold must not be negative");
+        Specification<InventoryItem> filter = (root, query, builder) -> builder.conjunction();
+        if (skuId != null) filter = filter.and((root, query, builder) -> builder.equal(root.get("skuId"), skuId));
+        if (lowStock) filter = filter.and((root, query, builder) -> builder.lessThanOrEqualTo(
+                builder.diff(root.get("onHand"), root.get("reserved")), threshold));
+        var result = inventoryItems.findAll(filter,
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")));
+        return new InventoryPageResponse(result.stream().map(this::inventoryResponse).toList(),
+                result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+    }
+
+    @Transactional(readOnly = true)
+    public ReservationPageResponse listReservations(ReservationStatus status, UUID orderId, UUID skuId,
+                                                    Instant expiresBefore, int page, int size) {
+        validatePage(page, size);
+        Specification<StockReservation> filter = (root, query, builder) -> builder.conjunction();
+        if (status != null) filter = filter.and((root, query, builder) -> builder.equal(root.get("status"), status));
+        if (orderId != null) filter = filter.and((root, query, builder) -> builder.equal(root.get("orderId"), orderId));
+        if (skuId != null) filter = filter.and((root, query, builder) -> builder.equal(root.get("skuId"), skuId));
+        if (expiresBefore != null) filter = filter.and((root, query, builder) ->
+                builder.lessThanOrEqualTo(root.get("expiresAt"), expiresBefore));
+        var result = reservations.findAll(filter,
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")));
+        Map<UUID, InventoryItem> items = inventoryItems.findAllById(
+                        result.stream().map(StockReservation::getSkuId).distinct().toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(InventoryItem::getSkuId, item -> item));
+        List<ReservationResponse> content = result.stream().map(reservation -> {
+            InventoryItem item = items.get(reservation.getSkuId());
+            if (item == null) throw new InventoryNotFound(reservation.getSkuId());
+            return reservationResponse(reservation, item);
+        }).toList();
+        return new ReservationPageResponse(content, result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
     }
 
     @Transactional(readOnly = true)
@@ -241,6 +283,12 @@ public class InventoryService {
     private void validateIdempotencyKey(String key) {
         if (key == null || key.isBlank() || key.length() > 128) {
             throw new IdempotencyConflict("Idempotency-Key must contain 1 to 128 characters");
+        }
+    }
+
+    private void validatePage(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100");
         }
     }
 

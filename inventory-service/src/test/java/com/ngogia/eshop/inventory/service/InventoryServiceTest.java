@@ -24,6 +24,8 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.List;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +67,41 @@ class InventoryServiceTest {
         assertThat(response.onHand()).isEqualTo(10);
         assertThat(response.reserved()).isEqualTo(3);
         assertThat(response.available()).isEqualTo(7);
+    }
+
+    @Test
+    void listsInventoryWithAdminFiltersAndValidatesPagination() {
+        InventoryItem item = stocked(10);
+        when(inventoryItems.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(item), PageRequest.of(0, 20), 1));
+
+        var response = service.listInventory(SKU_ID, true, 5, 0, 20);
+
+        assertThat(response.content()).singleElement().satisfies(stock ->
+                assertThat(stock.skuId()).isEqualTo(SKU_ID));
+        assertThat(response.totalElements()).isEqualTo(1);
+        assertThatThrownBy(() -> service.listInventory(null, false, -1, 0, 20))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.listInventory(null, false, 10, -1, 20))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void listsReservationsWithInventorySnapshot() {
+        InventoryItem item = stocked(10);
+        StockReservation reservation = reservation(2);
+        when(reservations.findAll(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(reservation), PageRequest.of(0, 20), 1));
+        when(inventoryItems.findAllById(any())).thenReturn(List.of(item));
+
+        var response = service.listReservations(ReservationStatus.ACTIVE, ORDER_ID, SKU_ID,
+                NOW.plusSeconds(600), 0, 20);
+
+        assertThat(response.content()).singleElement().satisfies(result -> {
+            assertThat(result.reservationId()).isEqualTo(reservation.getId());
+            assertThat(result.onHand()).isEqualTo(10);
+        });
+        assertThat(response.totalPages()).isEqualTo(1);
     }
 
     @Test

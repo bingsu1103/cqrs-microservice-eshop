@@ -5,6 +5,7 @@ import "./admin-media.css";
 import "./system-state.css";
 import "./admin-operations.css";
 import "./admin-inventory.css";
+import "./admin-inventory-operations.css";
 import "./admin-order.css";
 import "./admin-order-detail.css";
 import "./admin-payment.css";

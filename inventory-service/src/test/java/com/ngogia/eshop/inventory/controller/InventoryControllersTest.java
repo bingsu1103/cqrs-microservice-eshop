@@ -19,6 +19,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,6 +59,17 @@ class InventoryControllersTest {
         assertThat(actual).isEqualTo(expected);
         new InventoryAdminController(service).ledger(SKU_ID, 25);
         verify(service).ledger(SKU_ID, 25);
+
+        var controller = new InventoryAdminController(service);
+        controller.inventory(SKU_ID, true, 5, 1, 10);
+        controller.reservations(ReservationStatus.ACTIVE, ORDER_ID, SKU_ID, NOW, 0, 25);
+        controller.releaseReservation(ORDER_ID, SKU_ID, new ReleaseReservationRequest("manual recovery"),
+                CORRELATION_ID.toString(), jwtAuthentication());
+        verify(service).listInventory(SKU_ID, true, 5, 1, 10);
+        verify(service).listReservations(ReservationStatus.ACTIVE, ORDER_ID, SKU_ID, NOW, 0, 25);
+        verify(service).release(org.mockito.ArgumentMatchers.eq(ORDER_ID),
+                org.mockito.ArgumentMatchers.eq(SKU_ID), org.mockito.ArgumentMatchers.eq("manual recovery"),
+                org.mockito.ArgumentMatchers.any());
     }
 
     @Test

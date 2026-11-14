@@ -53,7 +53,10 @@ Ví dụ ban đầu `onHand=10`, `reserved=0`, `available=10`. Reserve 2 tạo
 |---|---|---|---|
 | `GET` | `/api/v1/inventory/skus/{skuId}/availability` | Public | Xem `onHand`, `reserved`, `available` |
 | `POST` | `/api/v1/admin/inventory/adjustments` | `inventory-manager`, `eshop-admin` | Nhập kho hoặc điều chỉnh tồn vật lý |
+| `GET` | `/api/v1/admin/inventory/skus` | `inventory-manager`, `eshop-admin` | Danh sách phân trang; lọc SKU và low-stock threshold |
 | `GET` | `/api/v1/admin/inventory/skus/{skuId}/ledger?size=20` | `inventory-manager`, `eshop-admin` | Xem lịch sử bất biến, tối đa 100 dòng |
+| `GET` | `/api/v1/admin/inventory/reservations` | `inventory-manager`, `eshop-admin` | Danh sách reservation theo status, order, SKU và hạn giữ |
+| `POST` | `/api/v1/admin/inventory/reservations/{orderId}/{skuId}/release` | `inventory-manager`, `eshop-admin` | Manual release có actor/correlation audit |
 | `POST` | `/api/v1/inventory/reservations` | `order-manager`, `eshop-admin` | Giữ hàng cho order |
 | `GET` | `/api/v1/inventory/reservations/{orderId}/{skuId}` | `order-manager`, `eshop-admin` | Xem reservation |
 | `POST` | `/api/v1/inventory/reservations/{orderId}/{skuId}/release` | `order-manager`, `eshop-admin` | Trả hàng đã giữ |
