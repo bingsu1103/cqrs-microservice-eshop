@@ -20,6 +20,16 @@ export const paymentSummarySchema = z.object({ paymentId: z.string().uuid(), ord
 export const refundDetailSchema = z.object({ refundId: z.string().uuid(), amount: z.number().int().positive(), status: z.enum(["PENDING", "SUCCEEDED", "FAILED"]), providerRefundId: z.string().nullable(), responseCode: z.string().nullable(), reason: z.string(), createdBy: z.string(), createdAt: z.string().datetime(), updatedAt: z.string().datetime() });
 export const paymentDetailSchema = z.object({ payment: paymentSummarySchema, committedRefundAmount: z.number().int().nonnegative(), refundableAmount: z.number().int().nonnegative(), refunds: z.array(refundDetailSchema) });
 export const paymentPageSchema = z.object({ content: z.array(paymentSummarySchema), page: z.number().int().nonnegative(), size: z.number().int().positive(), totalElements: z.number().int().nonnegative(), totalPages: z.number().int().nonnegative() });
+export const braintreeCheckoutDetailsSchema = z.object({
+  clientToken: z.string().min(1),
+  amount: z.number().int().positive(),
+  currency: z.string().length(3),
+  providerTransactionReference: z.string().min(1),
+});
+export const braintreeCheckoutResultSchema = z.object({
+  status: z.string().min(1),
+  providerPaymentId: z.string().min(1),
+});
 export type PaymentSummary = z.infer<typeof paymentSummarySchema>;
 
 export type RefundRequest = z.infer<typeof refundRequestSchema>;

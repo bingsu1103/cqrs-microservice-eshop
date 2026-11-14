@@ -1,9 +1,38 @@
 # Frontend implementation plan — Next.js storefront và back-office
 
-Ngày lập: 2026-11-13.
+Ngày lập: 2026-11-13. Cập nhật kiểm chứng: 2026-11-15.
 
-Trạng thái: **DRAFT / PROPOSED**. Đây là kế hoạch để review và chốt trước khi bắt đầu F1; các hạng
-mục bên dưới chưa được xem là đã implement chỉ vì đã xuất hiện trong tài liệu.
+Trạng thái: **IMPLEMENTED / RUNTIME VERIFIED** cho storefront, account, checkout và back-office
+trên môi trường local. Braintree Sandbox Hosted Fields đã nối đầy đủ nhưng provider E2E vẫn cần ba
+credential sandbox thật trong local environment; không được thay bằng fake provider hoặc secret commit.
+
+## 0. Snapshot hoàn thành và API coverage — 2026-11-15
+
+- 47 App Router route được production build; public catalog, cart, checkout, account và toàn bộ nhóm
+  admin Catalog, Inventory, Orders, Payments, Notifications, Operations/Observability đều có screen.
+- Browser chỉ gọi BFF. API client có timeout, CSRF, idempotency key, Problem Details, correlation ID,
+  Zod response parsing và không retry mutation mù.
+- TanStack Query, query-key factory, invalidation, skeleton/loading/error/empty state, React Hook Form,
+  role-aware protected route và module navigation đã được áp dụng.
+- Inventory dùng bảng phân trang Catalog-driven, merge batch stock theo SKU; SKU chưa khởi tạo hiển
+  thị tồn kho 0 và điều chỉnh lần đầu tạo ledger. Không yêu cầu người dùng tự gõ UUID.
+- Customer order tabs lọc và phân trang từ backend; cart hỗ trợ xóa từng dòng và xóa toàn bộ; badge
+  giỏ hàng đọc từ API thật.
+- Checkout chỉ hiển thị Braintree Sandbox vì Payment Service dùng một provider cấu hình toàn cục.
+  VNPay adapter/callback vẫn được giữ để có thể bật lại bằng cấu hình, nhưng không còn là lựa chọn UI giả.
+- Static asset của output standalone được đóng gói tự động sau build; lệnh start nạp `.env.local` nếu
+  tồn tại. Issuer Keycloak của BFF và Gateway phải dùng cùng hostname (`localhost`) để JWT hợp lệ.
+- Smoke test bằng session `demo-admin` xác nhận HTTP 200 cho operations overview, admin catalog
+  products/brands/categories, inventory list/batch/reservations, orders, payments/reconciliation,
+  notifications/stats, cart và customer orders.
+- Các endpoint không có screen theo chủ đích: Inventory reservation create/release/confirm nội bộ do
+  Saga/service gọi; VNPay IPN là callback của provider; public product-by-ID không dùng vì UI định tuyến
+  theo slug. Đây không phải API người dùng/admin bị bỏ sót.
+- Gate hiện tại: frontend 44 tests, coverage 89.24% statements và 90.12% lines, lint/typecheck/build
+  đạt; backend reactor test đạt với PostgreSQL, MongoDB, Kafka, Redis và LocalStack Testcontainers thật.
+
+Phần dưới giữ lại các quyết định kiến trúc làm chuẩn bảo trì. Các câu mô tả "chưa có" trong audit ban
+đầu là baseline lịch sử trước khi triển khai, không phải trạng thái hiện tại.
 
 ## 1. Kết luận audit hiện trạng
 

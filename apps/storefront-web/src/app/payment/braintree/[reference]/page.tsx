@@ -2,14 +2,10 @@
 
 import Script from "next/script";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormEvent, useEffect, useRef, useState } from "react";
-
-type CheckoutDetails = {
-  clientToken: string;
-  amount: number;
-  currency: string;
-  providerTransactionReference: string;
-};
+import { paymentApi, paymentKeys } from "@/api/payment/mutations";
+import { ApiError } from "@/api/core/problem";
 
 type HostedFieldsInstance = {
   tokenize(): Promise<{ nonce: string }>;
@@ -31,39 +27,45 @@ type BraintreeWindow = Window & {
 
 export default function BraintreeCheckoutPage({ params }: { params: Promise<{ reference: string }> }) {
   const [reference, setReference] = useState("");
-  const [details, setDetails] = useState<CheckoutDetails | null>(null);
   const [scriptsLoaded, setScriptsLoaded] = useState(0);
   const [message, setMessage] = useState("Đang chuẩn bị Braintree Sandbox…");
-  const [submitting, setSubmitting] = useState(false);
+  const [tokenizing, setTokenizing] = useState(false);
   const [fieldsReady, setFieldsReady] = useState(false);
   const hostedFields = useRef<HostedFieldsInstance | null>(null);
   const initializing = useRef(false);
+  const checkoutAttempt = useRef<string | null>(null);
   const router = useRouter();
+  const details = useQuery({
+    queryKey: paymentKeys.braintree(reference),
+    queryFn: () => paymentApi.braintreeDetails(reference),
+    enabled: Boolean(reference),
+    retry: false,
+  });
+  const checkout = useMutation({
+    mutationFn: (nonce: string) => {
+      checkoutAttempt.current ??= crypto.randomUUID();
+      return paymentApi.braintreeCheckout(reference, nonce, checkoutAttempt.current);
+    },
+    onSuccess: (result) => setMessage(`Thanh toán sandbox thành công. Mã giao dịch: ${result.providerPaymentId}`),
+    onError: (error) => setMessage(error.message || "Braintree Sandbox từ chối giao dịch."),
+  });
 
   useEffect(() => {
     void params.then(({ reference: value }) => setReference(value));
   }, [params]);
 
   useEffect(() => {
-    if (!reference) return;
-    void fetch(`/api/bff/api/v1/payments/braintree/${encodeURIComponent(reference)}/client-token`, {
-      cache: "no-store",
-    }).then(async (response) => {
-      if (response.status === 401) {
-        router.push(`/api/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`);
-        return;
-      }
-      if (!response.ok) throw new Error("Không thể mở phiên thanh toán sandbox.");
-      setDetails(await response.json() as CheckoutDetails);
-    }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Checkout không khả dụng."));
-  }, [reference, router]);
+    if (details.error instanceof ApiError && details.error.status === 401) {
+      router.push(`/api/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`);
+    }
+  }, [details.error, router]);
 
   useEffect(() => {
-    if (!details || scriptsLoaded < 2 || hostedFields.current || initializing.current) return;
+    if (!details.data || scriptsLoaded < 2 || hostedFields.current || initializing.current) return;
     const sdk = (window as BraintreeWindow).braintree;
     if (!sdk) return;
     initializing.current = true;
-    void sdk.client.create({ authorization: details.clientToken })
+    void sdk.client.create({ authorization: details.data.clientToken })
       .then((client) => sdk.hostedFields.create({
         client,
         styles: {
@@ -90,55 +92,43 @@ export default function BraintreeCheckoutPage({ params }: { params: Promise<{ re
       setFieldsReady(false);
       if (instance) void instance.teardown();
     };
-  }, [details, scriptsLoaded]);
+  }, [details.data, scriptsLoaded]);
 
   async function pay(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!hostedFields.current || !reference) return;
-    setSubmitting(true);
+    if (!hostedFields.current || !reference || checkout.isPending) return;
+    setTokenizing(true);
     setMessage("Đang gửi giao dịch tới Braintree Sandbox…");
     try {
-      const [{ nonce }, csrfResponse] = await Promise.all([
-        hostedFields.current.tokenize(),
-        fetch("/api/auth/csrf", { cache: "no-store" }),
-      ]);
-      if (!csrfResponse.ok) throw new Error("Phiên đăng nhập đã hết hạn.");
-      const { csrfToken } = await csrfResponse.json() as { csrfToken: string };
-      const response = await fetch(`/api/bff/api/v1/payments/braintree/${encodeURIComponent(reference)}/checkout`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ paymentMethodNonce: nonce }),
-      });
-      const body = await response.json() as { providerPaymentId?: string; detail?: string };
-      if (!response.ok) throw new Error(body.detail ?? "Braintree Sandbox từ chối giao dịch.");
-      setMessage(`Thanh toán sandbox thành công. Mã giao dịch: ${body.providerPaymentId ?? "đã ghi nhận"}`);
+      const { nonce } = await hostedFields.current.tokenize();
+      checkout.mutate(nonce);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Thanh toán sandbox thất bại.");
+      setMessage(error instanceof Error ? error.message : "Không thể đọc dữ liệu thẻ thử nghiệm.");
     } finally {
-      setSubmitting(false);
+      setTokenizing(false);
     }
   }
 
+  const submitting = tokenizing || checkout.isPending;
+  const visibleMessage = details.error && (!(details.error instanceof ApiError) || details.error.status !== 401)
+    ? details.error.message || "Checkout không khả dụng."
+    : message;
   return (
     <section className="checkout-shell">
-      <Script src="https://js.braintreegateway.com/web/3.147.0/js/client.min.js"
-        strategy="afterInteractive" onLoad={() => setScriptsLoaded((value) => value + 1)} />
-      <Script src="https://js.braintreegateway.com/web/3.147.0/js/hosted-fields.min.js"
-        strategy="afterInteractive" onLoad={() => setScriptsLoaded((value) => value + 1)} />
+      <Script src="https://js.braintreegateway.com/web/3.147.0/js/client.min.js" strategy="afterInteractive" onLoad={() => setScriptsLoaded((value) => value + 1)} />
+      <Script src="https://js.braintreegateway.com/web/3.147.0/js/hosted-fields.min.js" strategy="afterInteractive" onLoad={() => setScriptsLoaded((value) => value + 1)} />
       <p className="eyebrow">Braintree Sandbox</p>
       <h1>Thanh toán thử nghiệm</h1>
-      {details && <p className="checkout-total">Tổng tiền: {details.amount.toLocaleString("vi-VN")} {details.currency}</p>}
+      {details.data && <p className="checkout-total">Tổng tiền: {details.data.amount.toLocaleString("vi-VN")} {details.data.currency}</p>}
       <form className="payment-form" onSubmit={pay}>
         <label>Số thẻ<div id="card-number" className="hosted-field" /></label>
         <div className="payment-form-row">
           <label>Hết hạn<div id="expiration-date" className="hosted-field" /></label>
           <label>CVV<div id="cvv" className="hosted-field" /></label>
         </div>
-        <button className="primary-action payment-submit" disabled={!fieldsReady || submitting}>
-          {submitting ? "Đang xử lý…" : "Thanh toán sandbox"}
-        </button>
+        <button className="primary-action payment-submit" disabled={!fieldsReady || submitting}>{submitting ? "Đang xử lý…" : "Thanh toán sandbox"}</button>
       </form>
-      <p className="checkout-message" role="status">{message}</p>
+      <p className="checkout-message" role="status">{visibleMessage}</p>
       <p className="sandbox-note">Dữ liệu thẻ đi thẳng vào iframe của Braintree; backend chỉ nhận payment nonce.</p>
     </section>
   );
