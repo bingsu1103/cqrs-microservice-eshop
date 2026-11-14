@@ -15,7 +15,7 @@ const config = {
   issuer: "http://localhost:8081/realms/eshop-dev", clientId: "storefront-bff",
   clientSecret: "secret", redisUrl: "redis://localhost:6379",
   sessionSecret: "a-secure-development-secret-32-chars", sessionIdleSeconds: 1800,
-  sessionAbsoluteSeconds: 28800, production: false,
+  sessionAbsoluteSeconds: 28800, secureCookies: false, production: false,
 };
 
 describe("OIDC authorization", () => {

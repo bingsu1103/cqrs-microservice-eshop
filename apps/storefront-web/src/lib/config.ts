@@ -10,6 +10,7 @@ export type AppConfig = {
   sessionSecret: string;
   sessionIdleSeconds: number;
   sessionAbsoluteSeconds: number;
+  secureCookies: boolean;
   production: boolean;
 };
 
@@ -42,8 +43,9 @@ function url(value: string, name: string): string {
 export function loadConfig(env: Environment = process.env): AppConfig {
   const sessionSecret = required(env, "SESSION_SECRET");
   if (sessionSecret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters");
+  const appBaseUrl = url(required(env, "APP_BASE_URL"), "APP_BASE_URL");
   return {
-    appBaseUrl: url(required(env, "APP_BASE_URL"), "APP_BASE_URL"),
+    appBaseUrl,
     gatewayUrl: url(required(env, "API_GATEWAY_URL"), "API_GATEWAY_URL"),
     issuer: url(required(env, "KEYCLOAK_ISSUER"), "KEYCLOAK_ISSUER"),
     clientId: required(env, "KEYCLOAK_CLIENT_ID"),
@@ -52,6 +54,7 @@ export function loadConfig(env: Environment = process.env): AppConfig {
     sessionSecret,
     sessionIdleSeconds: positiveInteger(env, "SESSION_IDLE_SECONDS", 1800),
     sessionAbsoluteSeconds: positiveInteger(env, "SESSION_ABSOLUTE_SECONDS", 28800),
+    secureCookies: new URL(appBaseUrl).protocol === "https:",
     production: env.NODE_ENV === "production",
   };
 }

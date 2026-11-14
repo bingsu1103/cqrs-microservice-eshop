@@ -6,7 +6,7 @@ const { get, update, remove, refresh } = vi.hoisted(() => ({
 }));
 
 vi.mock("./config", () => ({ appConfig: () => ({
-  production: true, sessionAbsoluteSeconds: 100,
+  production: true, secureCookies: true, sessionAbsoluteSeconds: 100,
   sessionSecret: "a-secure-development-secret-32-chars",
 }) }));
 vi.mock("./session", () => ({ sessionManager: () => ({ get, update, delete: remove }) }));

@@ -16,7 +16,13 @@ describe("loadConfig", () => {
     const config = loadConfig(valid);
     expect(config.sessionIdleSeconds).toBe(1800);
     expect(config.sessionAbsoluteSeconds).toBe(28800);
+    expect(config.secureCookies).toBe(false);
     expect(config.issuer).not.toMatch(/\/$/);
+  });
+
+  it("enables secure host cookies only for an HTTPS public URL", () => {
+    expect(loadConfig({ ...valid, APP_BASE_URL: "https://shop.example.com" }).secureCookies).toBe(true);
+    expect(loadConfig({ ...valid, APP_BASE_URL: "http://127.0.0.1:3000", NODE_ENV: "production" }).secureCookies).toBe(false);
   });
 
   it("rejects missing and weak secrets", () => {

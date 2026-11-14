@@ -12,15 +12,15 @@ function authError(request: NextRequest, code: string) {
   const config = appConfig();
   const response = NextResponse.redirect(new URL(`/auth/error?code=${encodeURIComponent(code)}`, request.url));
   clearSessionCookie(response);
-  response.cookies.set(oauthCookieName(config.production), "", {
-    ...secureCookieOptions(config.production, 0), maxAge: 0,
+  response.cookies.set(oauthCookieName(config.secureCookies), "", {
+    ...secureCookieOptions(config.secureCookies, 0), maxAge: 0,
   });
   return response;
 }
 
 export async function GET(request: NextRequest) {
   const config = appConfig();
-  const transactionCookie = request.cookies.get(oauthCookieName(config.production))?.value;
+  const transactionCookie = request.cookies.get(oauthCookieName(config.secureCookies))?.value;
   const transactionId = transactionCookie
     ? verifyOpaqueValue(transactionCookie, config.sessionSecret)
     : null;
@@ -34,8 +34,8 @@ export async function GET(request: NextRequest) {
   try {
     const session = await sessionManager().create(await exchangeCode(code, transaction, config));
     const response = NextResponse.redirect(new URL(transaction.returnTo, config.appBaseUrl));
-    response.cookies.set(oauthCookieName(config.production), "", {
-      ...secureCookieOptions(config.production, 0), maxAge: 0,
+    response.cookies.set(oauthCookieName(config.secureCookies), "", {
+      ...secureCookieOptions(config.secureCookies, 0), maxAge: 0,
     });
     setSessionCookie(response, session.id);
     return response;

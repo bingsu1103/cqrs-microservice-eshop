@@ -14,9 +14,9 @@ export async function GET(request: NextRequest) {
   );
   const response = NextResponse.redirect(authorizationUrl(transaction, config));
   response.cookies.set(
-    oauthCookieName(config.production),
+    oauthCookieName(config.secureCookies),
     signOpaqueValue(id, config.sessionSecret),
-    secureCookieOptions(config.production, 600),
+    secureCookieOptions(config.secureCookies, 600),
   );
   return response;
 }
