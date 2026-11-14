@@ -1,5 +1,6 @@
 package com.ngogia.eshop.gateway.operations;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
@@ -15,14 +16,14 @@ public class OperationsOverviewService {
     private final WebClient client;
     private final List<ServiceTarget> targets;
 
-    public OperationsOverviewService(WebClient.Builder builder,
-            @Value("${eshop.gateway.catalog-uri}") String catalog,
+    @Autowired
+    public OperationsOverviewService(@Value("${eshop.gateway.catalog-uri}") String catalog,
             @Value("${eshop.gateway.inventory-uri}") String inventory,
             @Value("${eshop.gateway.cart-uri}") String cart,
             @Value("${eshop.gateway.order-uri}") String order,
             @Value("${eshop.gateway.payment-uri}") String payment,
             @Value("${eshop.gateway.notification-uri}") String notification) {
-        this(builder.build(), List.of(new ServiceTarget("Catalog", catalog),
+        this(WebClient.create(), List.of(new ServiceTarget("Catalog", catalog),
                 new ServiceTarget("Inventory", inventory), new ServiceTarget("Cart", cart),
                 new ServiceTarget("Order", order), new ServiceTarget("Payment", payment),
                 new ServiceTarget("Notification", notification)));

@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_BASE_URL ?? "http://localhost:3000"),
   title: { default: "Technology Eshop", template: "%s | Technology Eshop" },
   description: "Chuột, bàn phím, màn hình và phụ kiện công nghệ chính hãng.",
+  icons: { icon: "/favicon.svg" },
   openGraph: {
     title: "Technology Eshop",
     description: "Thiết bị công nghệ cho góc làm việc hiện đại.",
