@@ -138,6 +138,23 @@ spring:
                 - RemoveRequestHeader=Cookie
                 - RemoveResponseHeader=Set-Cookie
                 - RemoveResponseHeader=Server
+            - id: notification-service-admin
+              uri: ${eshop.gateway.notification-uri}
+              predicates:
+                - Path=/api/v1/admin/notifications/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@gatewayKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${GATEWAY_RATE_REPLENISH:30}
+                    redis-rate-limiter.burstCapacity: ${GATEWAY_RATE_BURST:60}
+                    redis-rate-limiter.requestedTokens: 1
+                - name: RequestSize
+                  args:
+                    maxSize: 32KB
+                - RemoveRequestHeader=Cookie
+                - RemoveResponseHeader=Set-Cookie
+                - RemoveResponseHeader=Server
 
 server:
   port: ${SERVER_PORT:8080}
@@ -165,5 +182,6 @@ eshop:
     cart-uri: ${CART_SERVICE_URI:http://localhost:8084}
     order-uri: ${ORDER_SERVICE_URI:http://localhost:8085}
     payment-uri: ${PAYMENT_SERVICE_URI:http://localhost:8086}
+    notification-uri: ${NOTIFICATION_SERVICE_URI:http://localhost:8087}
     allowed-origins: ${ESHOP_ALLOWED_ORIGINS:http://localhost:3000}
     required-audience: ${GATEWAY_REQUIRED_AUDIENCE:api-gateway}

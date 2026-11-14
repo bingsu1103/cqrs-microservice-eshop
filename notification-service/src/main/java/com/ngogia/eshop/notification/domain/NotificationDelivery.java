@@ -92,6 +92,13 @@ public class NotificationDelivery {
         }
     }
 
+    public void retryDead(Instant now) {
+        if (status != DeliveryStatus.DEAD) throw new IllegalStateException("Only a dead delivery can be retried");
+        status = DeliveryStatus.PENDING;
+        attempts = 0;
+        nextAttemptAt = now;
+    }
+
     private String truncate(String error) {
         String value = error == null || error.isBlank() ? "Unknown delivery error" : error.strip();
         return value.length() <= 1000 ? value : value.substring(0, 1000);
@@ -109,5 +116,7 @@ public class NotificationDelivery {
     public int getAttempts() { return attempts; }
     public Instant getNextAttemptAt() { return nextAttemptAt; }
     public String getLastError() { return lastError; }
+    public Instant getCreatedAt() { return createdAt; }
     public Instant getSentAt() { return sentAt; }
+    public long getVersion() { return version; }
 }

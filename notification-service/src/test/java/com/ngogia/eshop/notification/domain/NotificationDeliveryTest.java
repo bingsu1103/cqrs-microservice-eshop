@@ -53,6 +53,17 @@ public class NotificationDeliveryTest {
         assertInvalid(new RenderedNotificationFactory("u@example.com", "key", 1, "subject", "text", null));
     }
 
+    @Test
+    void retriesOnlyDeadDeliveries() {
+        NotificationDelivery delivery = delivery();
+        assertThatThrownBy(() -> delivery.retryDead(NOW)).hasMessageContaining("dead");
+        delivery.markFailed(NOW, "failed", 1, Duration.ofSeconds(1));
+        delivery.retryDead(NOW.plusSeconds(1));
+        assertThat(delivery.getStatus()).isEqualTo(DeliveryStatus.PENDING);
+        assertThat(delivery.getAttempts()).isZero();
+        assertThat(delivery.getNextAttemptAt()).isEqualTo(NOW.plusSeconds(1));
+    }
+
     private void assertInvalid(RenderedNotificationFactory values) {
         assertThatThrownBy(() -> new RenderedNotification(values.recipient(), values.key(), values.version(),
                 values.subject(), values.text(), values.html())).hasMessageContaining("required");

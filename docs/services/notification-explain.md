@@ -17,6 +17,14 @@ Axon hay gRPC. Module đã có:
 - `Message-ID` ổn định theo `eventId` để hỗ trợ dedup phía SMTP/provider;
 - không log recipient hay nội dung email ở mức info.
 
+Admin API đi qua Gateway, yêu cầu `ESHOP_ADMIN`, và chỉ trả metadata đã redacted:
+
+- `GET /api/v1/admin/notifications` — list/filter delivery có phân trang;
+- `GET /api/v1/admin/notifications/stats` — số pending, sent 24 giờ và dead;
+- `GET /api/v1/admin/notifications/{deliveryId}` — metadata/error, không trả text/HTML body;
+- `POST /api/v1/admin/notifications/{deliveryId}/retry` — chỉ đưa delivery `DEAD` về queue `PENDING`;
+  worker vẫn là thành phần duy nhất thực hiện gửi SMTP.
+
 ## 2. Delivery state machine
 
 ```text

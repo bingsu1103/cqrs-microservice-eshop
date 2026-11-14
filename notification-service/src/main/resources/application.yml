@@ -31,6 +31,12 @@ spring:
     properties:
       mail.smtp.auth: ${SMTP_AUTH:false}
       mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
 
 server:
   port: ${SERVER_PORT:8087}
@@ -45,6 +51,8 @@ management:
   endpoint.health.probes.enabled: true
 
 eshop:
+  security:
+    required-audience: ${NOTIFICATION_REQUIRED_AUDIENCE:api-gateway}
   notification:
     consumer-enabled: ${NOTIFICATION_CONSUMER_ENABLED:false}
     worker-enabled: ${NOTIFICATION_WORKER_ENABLED:false}
