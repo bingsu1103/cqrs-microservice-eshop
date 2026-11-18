@@ -1,12 +1,14 @@
 package com.ngogia.eshop.gateway.filter;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
+import java.net.URI;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,6 +48,17 @@ class CorrelationIdWebFilterTest {
         }).block();
 
         assertThat(downstream).hasValue(GENERATED.toString());
+    }
+
+    @Test
+    void capturesOriginalRawPathBeforeGatewayForwarding() {
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest
+                .method(HttpMethod.GET, URI.create("/api/v1/catalog/products/a%2Fb?view=full")));
+
+        new CorrelationIdWebFilter(() -> GENERATED).filter(exchange, current -> Mono.empty()).block();
+
+        assertThat((String) exchange.getAttribute(CorrelationIdWebFilter.ORIGINAL_PATH_ATTRIBUTE))
+                .isEqualTo("/api/v1/catalog/products/a%2Fb");
     }
 
     @Test

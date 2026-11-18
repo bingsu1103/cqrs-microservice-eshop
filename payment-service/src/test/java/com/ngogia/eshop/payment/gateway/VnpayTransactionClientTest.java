@@ -6,6 +6,7 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ExpectedCount;
@@ -27,6 +28,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 class VnpayTransactionClientTest {
     private static final String SECRET = "secret";
@@ -108,6 +110,35 @@ class VnpayTransactionClientTest {
                 .isInstanceOf(PaymentProviderException.class);
         assertThatThrownBy(() -> protectedClient.query(payment(), "request0000000000000000000000003", CREATED))
                 .isInstanceOf(PaymentProviderException.class);
+        localServer.verify();
+    }
+
+    @Test
+    void providerClientRejectionDoesNotOpenSharedCircuit() {
+        RestClient.Builder localBuilder = RestClient.builder();
+        MockRestServiceServer localServer = MockRestServiceServer.bindTo(localBuilder).build();
+        localServer.expect(ExpectedCount.times(3), requestTo("http://vnpay/api"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
+                .slidingWindowSize(2)
+                .minimumNumberOfCalls(2)
+                .failureRateThreshold(50)
+                .ignoreException(error -> error instanceof PaymentProviderRejectedException)
+                .build());
+        VnpayTransactionClient protectedClient = new VnpayTransactionClient(
+                localBuilder.baseUrl("http://vnpay/api").build(), "TESTCODE", SECRET, "127.0.0.1", registry);
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            int currentAttempt = attempt;
+            assertThatThrownBy(() -> protectedClient.query(payment(),
+                    "request000000000000000000000000" + currentAttempt, CREATED))
+                    .isInstanceOf(PaymentProviderRejectedException.class);
+        }
+
+        assertThat(registry.circuitBreaker("vnpayProvider").getState())
+                .isEqualTo(io.github.resilience4j.circuitbreaker.CircuitBreaker.State.CLOSED);
+        assertThat(registry.circuitBreaker("vnpayProvider").getMetrics().getNumberOfBufferedCalls())
+                .isZero();
         localServer.verify();
     }
 

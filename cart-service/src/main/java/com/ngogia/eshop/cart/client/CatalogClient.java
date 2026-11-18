@@ -35,6 +35,8 @@ public class CatalogClient {
             return protectedCall.get();
         } catch (ProductUnavailable | DownstreamServiceUnavailable exception) {
             throw exception;
+        } catch (DownstreamRequestRejected exception) {
+            throw new DownstreamServiceUnavailable("Catalog Service", exception);
         } catch (CallNotPermittedException exception) {
             throw new DownstreamServiceUnavailable("Catalog Service", exception);
         } catch (RestClientException exception) {
@@ -43,17 +45,26 @@ public class CatalogClient {
     }
 
     private CatalogProduct fetchActiveProduct(UUID productId) {
-        CatalogProduct product = client.get()
+        try {
+            CatalogProduct product = client.get()
                 .uri("/api/v1/catalog/products/{productId}", productId)
                 .retrieve()
                 .onStatus(status -> status.value() == 404, (request, response) -> {
                     throw new ProductUnavailable(productId);
                 })
-                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
+                    throw new DownstreamRequestRejected("Catalog Service");
+                })
+                .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
                     throw new DownstreamServiceUnavailable("Catalog Service", null);
                 })
                 .body(CatalogProduct.class);
-        if (product == null) throw new DownstreamServiceUnavailable("Catalog Service", null);
-        return product;
+            if (product == null) throw new DownstreamServiceUnavailable("Catalog Service", null);
+            return product;
+        } catch (ProductUnavailable | DownstreamRequestRejected | DownstreamServiceUnavailable exception) {
+            throw exception;
+        } catch (RestClientException exception) {
+            throw new DownstreamServiceUnavailable("Catalog Service", exception);
+        }
     }
 }

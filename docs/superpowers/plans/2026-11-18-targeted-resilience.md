@@ -40,11 +40,11 @@
 - Consumes: existing route IDs, `X-Correlation-ID`, Spring Cloud Gateway circuit-breaker exception attribute.
 - Produces: `Mono<ResponseEntity<ProblemDetail>> unavailable(ServerWebExchange)` and named breakers for each downstream service.
 
-- [ ] Write a failing controller test asserting status 503, problem content type, and correlation ID.
-- [ ] Run the focused test and verify RED because the fallback controller does not exist.
-- [ ] Add the reactive Resilience4j starter, controller, route filters, and breaker properties without a Retry filter.
-- [ ] Run the focused test and Gateway suite; verify GREEN.
-- [ ] Commit the independently working Gateway hardening.
+- [x] Write a failing controller test asserting status 503, problem content type, and correlation ID.
+- [x] Run the focused test and verify RED because the fallback controller does not exist.
+- [x] Add the reactive Resilience4j starter, controller, route filters, and breaker properties without a Retry filter.
+- [x] Run the focused test and Gateway suite; verify GREEN.
+- [x] Commit the independently working Gateway hardening.
 
 ### Task 2: Cart safe retries and circuit breakers
 
@@ -59,12 +59,12 @@
 - Consumes: `CircuitBreakerRegistry`, `RetryRegistry`, existing `RestClient` beans and domain exceptions.
 - Produces: resilient `getActiveProduct(UUID)` and `availability(UUID)` preserving their current result/error contracts.
 
-- [ ] Add failing tests proving one retry for 5xx and no retry for 404.
-- [ ] Run focused tests and verify RED because each method currently attempts once.
-- [ ] Add Resilience4j dependencies/configuration and decorate only dependency-unavailable calls.
-- [ ] Add an open-circuit test proving no third transport invocation.
-- [ ] Run the focused test and Cart suite; verify GREEN.
-- [ ] Commit Cart resilience.
+- [x] Add failing tests proving one retry for 5xx and no retry for 404.
+- [x] Run focused tests and verify RED because each method currently attempts once.
+- [x] Add Resilience4j dependencies/configuration and decorate only dependency-unavailable calls.
+- [x] Add an open-circuit test proving no third transport invocation.
+- [x] Run the focused test and Cart suite; verify GREEN.
+- [x] Commit Cart resilience.
 
 ### Task 3: Order cart-validation timeout and resilience
 
@@ -79,12 +79,12 @@
 - Consumes: qualified `cartRestClient`, `CircuitBreakerRegistry`, `RetryRegistry`.
 - Produces: existing `validate(String bearerToken, String correlationId)` contract with 2-second connect, 5-second read, one retry for dependency unavailability, and circuit breaking.
 
-- [ ] Add a failing test proving a transient 5xx is retried once and succeeds.
-- [ ] Run the focused test and verify RED.
-- [ ] Add the bounded RestClient bean and resilience decoration.
-- [ ] Add a no-retry test for client/business rejection and an open-circuit test.
-- [ ] Run the focused test and Order suite; verify GREEN.
-- [ ] Commit Order resilience.
+- [x] Add a failing test proving a transient 5xx is retried once and succeeds.
+- [x] Run the focused test and verify RED.
+- [x] Add the bounded RestClient bean and resilience decoration.
+- [x] Add a no-retry test for client/business rejection and an open-circuit test.
+- [x] Run the focused test and Order suite; verify GREEN.
+- [x] Commit Order resilience.
 
 ### Task 4: Payment provider timeouts and circuit breakers
 
@@ -103,12 +103,12 @@
 - Consumes: provider-specific circuit breakers, configured Braintree SDK and VNPay `RestClient`.
 - Produces: bounded, circuit-broken provider calls with no synchronous retry.
 
-- [ ] Add failing tests for Braintree timeout values and open-circuit single-attempt behavior.
-- [ ] Run focused tests and verify RED.
-- [ ] Configure Braintree connect/read timeout and decorate SDK calls with one provider breaker.
-- [ ] Add failing VNPay open-circuit/no-retry test, then configure its bounded RestClient and breaker.
-- [ ] Run payment tests; verify GREEN and provider call count remains one.
-- [ ] Commit Payment resilience.
+- [x] Add failing tests for Braintree timeout values and open-circuit single-attempt behavior.
+- [x] Run focused tests and verify RED.
+- [x] Configure Braintree connect/read timeout and decorate SDK calls with one provider breaker.
+- [x] Add failing VNPay open-circuit/no-retry test, then configure its bounded RestClient and breaker.
+- [x] Run payment tests; verify GREEN and provider call count remains one.
+- [x] Commit Payment resilience.
 
 ### Task 5: SMTP timeout, plan status, and complete verification
 
@@ -125,8 +125,18 @@
 - Consumes: Spring Mail socket properties and existing persistent notification retry/DLT flow.
 - Produces: bounded SMTP waits and documentation that distinguishes completed source hardening from external sandbox/runtime evidence.
 
-- [ ] Add a failing configuration assertion for SMTP connection/read/write timeouts.
-- [ ] Add timeout properties without adding retry or circuit-breaker layers to the worker.
-- [ ] Update plans, status, configuration tables, and operational guidance.
-- [ ] Run all affected module tests and `./scripts/verify-software.sh` with Docker.
-- [ ] Review the final diff against the spec and commit the completed hardening.
+- [x] Add a failing configuration assertion for SMTP connection/read/write timeouts.
+- [x] Add timeout properties without adding retry or circuit-breaker layers to the worker.
+- [x] Update plans, status, configuration tables, and operational guidance.
+- [x] Run all affected module tests and `./scripts/verify-software.sh` with Docker.
+- [x] Review the final diff against the spec and commit the completed hardening.
+
+### Task 6: Independent review corrections
+
+- [x] Classify Cart transport, 4xx, and business failures inside the protected call.
+- [x] Restrict Order retry to transport/5xx failures and exclude decode/client failures.
+- [x] Disable Gateway's default one-second TimeLimiter, preserve the original raw path, and cover standard 5xx responses.
+- [x] Exclude provider client rejections from outage statistics and disable transparent Braintree POST replay.
+- [x] Add focused timeout factory and review-regression tests.
+- [x] Run the complete Docker-backed software verification gate after the corrections.
+- [x] Commit the review corrections as an independently auditable phase.

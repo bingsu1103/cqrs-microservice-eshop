@@ -37,14 +37,27 @@ class DownstreamFallbackControllerTest {
     @Test
     void preservesOriginalApiPathAfterForwardingToFallback() {
         var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/internal/downstream-unavailable"));
-        exchange.getAttributes().put(GATEWAY_ORIGINAL_REQUEST_URL_ATTR,
-                new LinkedHashSet<>(java.util.List.of(
-                        URI.create("http://localhost:8080/api/v1/catalog/products?page=2"))));
+        exchange.getAttributes().put(CorrelationIdWebFilter.ORIGINAL_PATH_ATTRIBUTE,
+                "/api/v1/catalog/products");
 
         var response = new DownstreamFallbackController().unavailable(exchange).block();
 
         assertThat(response).isNotNull();
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getInstance().toString()).isEqualTo("/api/v1/catalog/products");
+    }
+
+    @Test
+    void fallsBackToGatewayOriginalUrlAttributeWhenCaptureIsUnavailable() {
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/internal/downstream-unavailable"));
+        exchange.getAttributes().put(GATEWAY_ORIGINAL_REQUEST_URL_ATTR,
+                new LinkedHashSet<>(java.util.List.of(
+                        URI.create("http://localhost:8080/api/v1/orders?page=2"))));
+
+        var response = new DownstreamFallbackController().unavailable(exchange).block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getInstance().toString()).isEqualTo("/api/v1/orders");
     }
 }

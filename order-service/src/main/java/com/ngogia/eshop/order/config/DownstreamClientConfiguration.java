@@ -19,9 +19,13 @@ public class DownstreamClientConfiguration {
                               @Value("${eshop.clients.cart-url}") String baseUrl,
                               @Value("${eshop.clients.connect-timeout}") Duration connectTimeout,
                               @Value("${eshop.clients.read-timeout}") Duration readTimeout) {
+        return builder.baseUrl(baseUrl).requestFactory(requestFactory(connectTimeout, readTimeout)).build();
+    }
+
+    JdkClientHttpRequestFactory requestFactory(Duration connectTimeout, Duration readTimeout) {
         HttpClient httpClient = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(readTimeout);
-        return builder.baseUrl(baseUrl).requestFactory(requestFactory).build();
+        return requestFactory;
     }
 }

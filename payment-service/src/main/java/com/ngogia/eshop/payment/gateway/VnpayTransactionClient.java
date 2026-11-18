@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -109,6 +110,8 @@ public class VnpayTransactionClient {
                     response.get("vnp_TransactionNo"), response.get("vnp_TransactionType"));
         } catch (PaymentProviderException exception) {
             throw exception;
+        } catch (HttpClientErrorException exception) {
+            throw new PaymentProviderRejectedException("VNPay rejected the transaction request", exception);
         } catch (Exception exception) {
             throw new PaymentProviderException("VNPay transaction API is unavailable", exception);
         }

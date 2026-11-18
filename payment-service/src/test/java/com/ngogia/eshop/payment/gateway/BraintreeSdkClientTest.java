@@ -8,6 +8,7 @@ import com.braintreegateway.Transaction;
 import com.braintreegateway.TransactionGateway;
 import com.braintreegateway.TransactionRefundRequest;
 import com.braintreegateway.TransactionSearchRequest;
+import com.braintreegateway.exceptions.NotFoundException;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.Test;
@@ -167,6 +168,32 @@ class BraintreeSdkClientTest {
                 .isInstanceOf(PaymentProviderException.class);
 
         verify(transactions, times(2)).sale(any());
+    }
+
+    @Test
+    void missingTransactionDoesNotOpenSharedProviderCircuit() {
+        TransactionGateway transactions = mock(TransactionGateway.class);
+        when(gateway.transaction()).thenReturn(transactions);
+        when(transactions.search(any(TransactionSearchRequest.class)))
+                .thenThrow(new NotFoundException("missing"));
+        CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
+                .slidingWindowSize(2)
+                .minimumNumberOfCalls(2)
+                .failureRateThreshold(50)
+                .ignoreException(error -> error instanceof NotFoundException)
+                .build());
+        BraintreeSdkClient client = new BraintreeSdkClient(gateway, "", registry);
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            assertThatThrownBy(() -> client.findSale("missing", BigDecimal.ONE))
+                    .isInstanceOf(PaymentProviderException.class);
+        }
+
+        assertThat(registry.circuitBreaker("braintreeProvider").getState())
+                .isEqualTo(io.github.resilience4j.circuitbreaker.CircuitBreaker.State.CLOSED);
+        assertThat(registry.circuitBreaker("braintreeProvider").getMetrics().getNumberOfBufferedCalls())
+                .isZero();
+        verify(transactions, times(3)).search(any(TransactionSearchRequest.class));
     }
 
     private BraintreeSdkClient client(String merchantAccountId) {

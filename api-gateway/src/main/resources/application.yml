@@ -11,6 +11,9 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
   cloud:
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true
     gateway:
       server:
         webflux:
@@ -29,7 +32,7 @@ spring:
                   args:
                     name: catalogGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -52,7 +55,7 @@ spring:
                   args:
                     name: inventoryGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -75,7 +78,7 @@ spring:
                   args:
                     name: cartGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -98,7 +101,7 @@ spring:
                   args:
                     name: orderGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -122,7 +125,7 @@ spring:
                   args:
                     name: paymentGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestSize
                   args:
                     maxSize: 32KB
@@ -138,7 +141,7 @@ spring:
                   args:
                     name: paymentGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -160,7 +163,7 @@ spring:
                   args:
                     name: paymentGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -182,7 +185,7 @@ spring:
                   args:
                     name: notificationGateway
                     fallbackUri: forward:/internal/downstream-unavailable
-                    statusCodes: [500, 502, 503, 504]
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"

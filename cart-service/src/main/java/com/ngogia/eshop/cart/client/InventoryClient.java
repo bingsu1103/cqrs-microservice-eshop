@@ -35,6 +35,8 @@ public class InventoryClient {
             return protectedCall.get();
         } catch (SkuUnavailable | DownstreamServiceUnavailable exception) {
             throw exception;
+        } catch (DownstreamRequestRejected exception) {
+            throw new DownstreamServiceUnavailable("Inventory Service", exception);
         } catch (CallNotPermittedException exception) {
             throw new DownstreamServiceUnavailable("Inventory Service", exception);
         } catch (RestClientException exception) {
@@ -43,17 +45,26 @@ public class InventoryClient {
     }
 
     private InventoryAvailability fetchAvailability(UUID skuId) {
-        InventoryAvailability result = client.get()
+        try {
+            InventoryAvailability result = client.get()
                 .uri("/api/v1/inventory/skus/{skuId}/availability", skuId)
                 .retrieve()
                 .onStatus(status -> status.value() == 404, (request, response) -> {
                     throw new SkuUnavailable(skuId);
                 })
-                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
+                    throw new DownstreamRequestRejected("Inventory Service");
+                })
+                .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
                     throw new DownstreamServiceUnavailable("Inventory Service", null);
                 })
                 .body(InventoryAvailability.class);
-        if (result == null) throw new DownstreamServiceUnavailable("Inventory Service", null);
-        return result;
+            if (result == null) throw new DownstreamServiceUnavailable("Inventory Service", null);
+            return result;
+        } catch (SkuUnavailable | DownstreamRequestRejected | DownstreamServiceUnavailable exception) {
+            throw exception;
+        } catch (RestClientException exception) {
+            throw new DownstreamServiceUnavailable("Inventory Service", exception);
+        }
     }
 }

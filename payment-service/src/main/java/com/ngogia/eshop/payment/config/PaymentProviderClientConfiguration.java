@@ -19,9 +19,13 @@ public class PaymentProviderClientConfiguration {
                                @Value("${eshop.vnpay.api-url}") String apiUrl,
                                @Value("${eshop.vnpay.connect-timeout}") Duration connectTimeout,
                                @Value("${eshop.vnpay.read-timeout}") Duration readTimeout) {
+        return builder.baseUrl(apiUrl).requestFactory(requestFactory(connectTimeout, readTimeout)).build();
+    }
+
+    JdkClientHttpRequestFactory requestFactory(Duration connectTimeout, Duration readTimeout) {
         HttpClient httpClient = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(readTimeout);
-        return builder.baseUrl(apiUrl).requestFactory(requestFactory).build();
+        return requestFactory;
     }
 }

@@ -105,6 +105,9 @@ resilience4j:
         automatic-transition-from-open-to-half-open-enabled: true
         record-exceptions:
           - java.lang.RuntimeException
+        ignore-exceptions:
+          - com.braintreegateway.exceptions.NotFoundException
+          - com.ngogia.eshop.payment.gateway.PaymentProviderRejectedException
     instances:
       braintreeProvider:
         base-config: provider

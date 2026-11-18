@@ -11,7 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
 
@@ -86,6 +85,18 @@ class CartClientTest {
     }
 
     @Test
+    void doesNotRetryMalformedSuccessfulResponse() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(ExpectedCount.once(), requestTo("http://cart/api/v1/cart/validate"))
+                .andRespond(withSuccess("{not-json", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client(builder).validate("Bearer token", null))
+                .isInstanceOf(CheckoutCartRejected.class);
+        server.verify();
+    }
+
+    @Test
     void openCircuitPreventsAnotherCartTransportCall() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -95,7 +106,7 @@ class CartClientTest {
                 .slidingWindowSize(2)
                 .minimumNumberOfCalls(2)
                 .failureRateThreshold(50)
-                .recordException(error -> error instanceof RestClientException)
+                .recordException(error -> error instanceof CartServiceUnavailable)
                 .build());
         RetryRegistry retries = RetryRegistry.of(RetryConfig.custom().maxAttempts(1).build());
         CartClient client = new CartClient(builder.baseUrl("http://cart").build(), circuitBreakers, retries);
@@ -110,12 +121,12 @@ class CartClientTest {
         CircuitBreakerRegistry circuitBreakers = CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
                 .slidingWindowSize(20)
                 .minimumNumberOfCalls(10)
-                .recordException(error -> error instanceof RestClientException)
+                .recordException(error -> error instanceof CartServiceUnavailable)
                 .build());
         RetryRegistry retries = RetryRegistry.of(RetryConfig.custom()
                 .maxAttempts(2)
                 .waitDuration(Duration.ofMillis(1))
-                .retryOnException(error -> error instanceof RestClientException)
+                .retryOnException(error -> error instanceof CartServiceUnavailable)
                 .build());
         return new CartClient(builder.baseUrl("http://cart").build(), circuitBreakers, retries);
     }

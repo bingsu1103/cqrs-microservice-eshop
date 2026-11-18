@@ -109,6 +109,9 @@ resilience4j:
         permitted-number-of-calls-in-half-open-state: 3
         automatic-transition-from-open-to-half-open-enabled: true
         record-exceptions:
+          - com.ngogia.eshop.order.command.client.CartServiceUnavailable
+        ignore-exceptions:
+          - com.ngogia.eshop.order.command.client.CheckoutCartRejected
           - org.springframework.web.client.RestClientException
     instances:
       cartValidationClient:
@@ -119,7 +122,7 @@ resilience4j:
         max-attempts: 2
         wait-duration: 100ms
         retry-exceptions:
-          - org.springframework.web.client.RestClientException
+          - com.ngogia.eshop.order.command.client.CartServiceUnavailable
     instances:
       cartValidationClient:
         base-config: downstream

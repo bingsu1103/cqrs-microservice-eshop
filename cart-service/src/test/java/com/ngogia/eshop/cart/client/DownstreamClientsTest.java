@@ -10,6 +10,7 @@ import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -38,6 +39,9 @@ class DownstreamClientsTest {
                 .slidingWindowSize(20)
                 .minimumNumberOfCalls(10)
                 .recordException(error -> error instanceof DownstreamServiceUnavailable)
+                .ignoreException(error -> error instanceof ProductUnavailable
+                        || error instanceof SkuUnavailable
+                        || error instanceof DownstreamRequestRejected)
                 .build());
         retries = RetryRegistry.of(RetryConfig.custom()
                 .maxAttempts(2)
@@ -125,6 +129,35 @@ class DownstreamClientsTest {
 
         assertThatThrownBy(() -> catalogClient().getActiveProduct(PRODUCT))
                 .isInstanceOf(ProductUnavailable.class);
+        server.verify();
+    }
+
+    @Test
+    void doesNotRetryOrRecordCatalogClientRejection() {
+        server.expect(ExpectedCount.once(), requestTo("http://catalog/api/v1/catalog/products/" + PRODUCT))
+                .andRespond(withStatus(org.springframework.http.HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> catalogClient().getActiveProduct(PRODUCT))
+                .isInstanceOf(DownstreamServiceUnavailable.class);
+
+        assertThat(circuitBreakers.circuitBreaker("catalogClient").getMetrics()
+                .getNumberOfBufferedCalls()).isZero();
+        server.verify();
+    }
+
+    @Test
+    void retriesCatalogTransportFailureInsideCircuitBreaker() {
+        server.expect(requestTo("http://catalog/api/v1/catalog/products/" + PRODUCT))
+                .andRespond(request -> { throw new ResourceAccessException("timeout"); });
+        server.expect(requestTo("http://catalog/api/v1/catalog/products/" + PRODUCT))
+                .andRespond(withSuccess("""
+                        {"productId":"%s","name":"Mouse","skus":[{"skuId":"%s","code":"M-1",
+                        "optionValues":{},"priceAmount":100000,"currency":"VND"}],"media":[],"version":3}
+                        """.formatted(PRODUCT, SKU), MediaType.APPLICATION_JSON));
+
+        assertThat(catalogClient().getActiveProduct(PRODUCT).name()).isEqualTo("Mouse");
+        assertThat(circuitBreakers.circuitBreaker("catalogClient").getMetrics()
+                .getNumberOfFailedCalls()).isEqualTo(1);
         server.verify();
     }
 

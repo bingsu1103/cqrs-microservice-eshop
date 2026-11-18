@@ -78,6 +78,7 @@ Sản phẩm bán chuột, bàn phím, màn hình và phụ kiện. Phiên bản
 - Gateway và từng caller đồng bộ dùng circuit breaker riêng theo downstream; không dùng một breaker toàn hệ thống.
 - Retry tối đa một lần chỉ áp dụng cho Catalog/Inventory GET và Cart validation chỉ đọc; HTTP 4xx/business rejection không retry.
 - Payment provider sale/refund không tự retry khi response chưa chắc chắn; dùng provider request key, persisted state và reconciliation.
+- Braintree tắt luôn transparent POST replay của JDK; provider 4xx/not-found không được tính là outage để tránh mở circuit sai.
 - SMTP giữ retry bền vững trong database/DLT; Kafka giữ outbox/inbox retry riêng, không chồng generic retry.
 - REST/JSON và Kafka vẫn là transport chuẩn của MVP; không migrate gRPC khi chưa có benchmark chứng minh REST là bottleneck.
 

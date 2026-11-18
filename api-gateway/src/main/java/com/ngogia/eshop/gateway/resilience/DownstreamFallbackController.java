@@ -34,6 +34,10 @@ public class DownstreamFallbackController {
     }
 
     private URI originalRequestPath(ServerWebExchange exchange) {
+        String capturedPath = exchange.getAttribute(CorrelationIdWebFilter.ORIGINAL_PATH_ATTRIBUTE);
+        if (capturedPath != null && !capturedPath.isBlank()) {
+            return URI.create(capturedPath);
+        }
         Set<URI> originalUrls = exchange.getAttribute(GATEWAY_ORIGINAL_REQUEST_URL_ATTR);
         if (originalUrls != null && !originalUrls.isEmpty()) {
             URI original = originalUrls.iterator().next();

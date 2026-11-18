@@ -40,7 +40,9 @@ terminal. Không đặt credential thật vào `application.yml`.
 
 Braintree và VNPay có circuit breaker riêng. Mỗi synchronous provider call chỉ có một attempt;
 sale/refund timeout không được gửi lại mù mà đi qua persisted state, provider request key và
-reconciliation.
+reconciliation. Khi khởi động Payment, `sun.net.http.retryPost=false` được đặt trước khi tạo SDK
+Braintree để JDK không tự phát lại POST sau khi mất response. Provider 4xx/not-found không được
+tính vào outage circuit nhưng vẫn được trả về dưới dạng provider failure.
 
 ```bash
 mvn -pl payment-service test

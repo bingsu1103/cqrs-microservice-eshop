@@ -71,11 +71,14 @@ uses automatic retry. Cart GET dependencies and the read-only Cart validation op
 most two total attempts for transient dependency failures; HTTP 4xx/business rejection is not
 retried. Braintree/VNPay sale, query, and refund adapters are single-attempt per synchronous call;
 uncertain financial outcomes remain `PENDING` for the existing reconciliation workflow.
+The Braintree process disables the JDK's transparent POST replay before the SDK is initialized,
+and provider 4xx/not-found responses are excluded from outage circuit statistics.
 
 Order, Braintree, VNPay, and SMTP now have explicit transport/socket timeouts. Notification keeps
 its persisted exponential retry/DLT flow, and Kafka/outbox/inbox retry remains unchanged to avoid
 multiplying attempts. Module tests cover retry classification, open-circuit short-circuiting,
-single-attempt payment mutations, Gateway Problem Details, and timeout configuration.
+single-attempt payment mutations, Gateway Problem Details/original paths, the disabled default
+one-second Gateway TimeLimiter, and timeout configuration.
 
 Prometheus metric wiring is present through Actuator and Resilience4j Micrometer. A deployed
 Grafana dashboard plus runtime fault injection remains release-environment evidence and is not

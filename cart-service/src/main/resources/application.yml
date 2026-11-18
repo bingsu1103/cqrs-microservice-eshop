@@ -14,6 +14,7 @@ spring:
 server:
   port: ${SERVER_PORT:8084}
   shutdown: graceful
+  forward-headers-strategy: framework
 
 resilience4j:
   circuitbreaker:
@@ -30,6 +31,10 @@ resilience4j:
         automatic-transition-from-open-to-half-open-enabled: true
         record-exceptions:
           - com.ngogia.eshop.cart.client.DownstreamServiceUnavailable
+        ignore-exceptions:
+          - com.ngogia.eshop.cart.client.ProductUnavailable
+          - com.ngogia.eshop.cart.client.SkuUnavailable
+          - com.ngogia.eshop.cart.client.DownstreamRequestRejected
     instances:
       catalogClient:
         base-config: downstream
@@ -47,8 +52,6 @@ resilience4j:
         base-config: downstream
       inventoryClient:
         base-config: downstream
-  forward-headers-strategy: framework
-
 management:
   otlp.metrics.export.enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}
   tracing:

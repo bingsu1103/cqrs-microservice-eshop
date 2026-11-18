@@ -34,6 +34,7 @@ Use Resilience4j at direct synchronous callers. Gateway routes get reactive circ
 ### Gateway
 
 - Keep the existing 3-second connect and 10-second response timeouts.
+- Disable Spring Cloud CircuitBreaker's default one-second `TimeLimiter`; the Gateway HTTP client owns the 10-second response deadline.
 - Use a separate circuit breaker per downstream service route group.
 - Count transport errors, timeouts, and HTTP 5xx; ignore HTTP 4xx.
 - Return `503 application/problem+json` with the correlation ID when open or unavailable.
@@ -58,6 +59,8 @@ Use Resilience4j at direct synchronous callers. Gateway routes get reactive circ
 - Add explicit connect/read timeouts to Braintree and the VNPay HTTP client.
 - Use a circuit breaker per provider adapter.
 - Do not automatically retry client-token, sale, refund, query, or reconciliation calls in the synchronous adapter. Workflow reconciliation remains authoritative for uncertain sale/refund outcomes.
+- Disable the JDK's transparent `HttpURLConnection` POST replay before Braintree starts, so one SDK call cannot become two wire-level mutations after a dropped response.
+- Ignore provider 4xx/not-found responses in outage circuit statistics while still surfacing them as provider failures to the caller.
 - Preserve stable provider request keys and provider-query recovery.
 
 ### Notification SMTP
@@ -89,6 +92,6 @@ These values remain configuration properties so load/fault evidence can tune the
 
 - Unit tests prove one retry for transient safe calls and zero retry for 4xx/business failures.
 - Circuit-breaker tests prove calls are short-circuited after the configured threshold.
-- Configuration tests prove Order, VNPay, Braintree, and SMTP waits are bounded.
+- Configuration tests prove Gateway, Order, VNPay, Braintree, and SMTP waits are bounded.
 - Payment tests prove sale/refund invoke the provider at most once per synchronous request.
 - Module tests and the full software verification gate remain green.
