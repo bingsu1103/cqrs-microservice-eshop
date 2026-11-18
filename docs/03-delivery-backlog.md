@@ -117,7 +117,7 @@ Mốc thời gian dưới đây là ước lượng cho một người làm part
 
 - notification inbox/retry/DLT và Mailpit/SES adapter;
 - OpenTelemetry traces qua HTTP/Kafka;
-- resilience timeout/circuit breaker/fault tests;
+- resilience timeout/circuit breaker/fault tests — source policy và module fault tests `DONE`; còn runtime dashboard/fault drill trong môi trường release;
 - E2E Playwright cho customer/admin critical path;
 - performance baseline và indexes từ query plan;
 - OWASP-focused tests, dependency/secret/container scan;

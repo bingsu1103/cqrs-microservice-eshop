@@ -63,6 +63,24 @@ mvn -pl order-service spring-boot:run
 
 Collector/Tempo deployment and a visual HTTP → Kafka trace remain Phase 9 runtime evidence, not evidence produced by merely adding the libraries.
 
+## Targeted resilience
+
+The source now applies Resilience4j circuit breakers at direct synchronous callers: Gateway routes,
+Cart-to-Catalog/Inventory, Order-to-Cart validation, and payment-provider adapters. Gateway never
+uses automatic retry. Cart GET dependencies and the read-only Cart validation operation make at
+most two total attempts for transient dependency failures; HTTP 4xx/business rejection is not
+retried. Braintree/VNPay sale, query, and refund adapters are single-attempt per synchronous call;
+uncertain financial outcomes remain `PENDING` for the existing reconciliation workflow.
+
+Order, Braintree, VNPay, and SMTP now have explicit transport/socket timeouts. Notification keeps
+its persisted exponential retry/DLT flow, and Kafka/outbox/inbox retry remains unchanged to avoid
+multiplying attempts. Module tests cover retry classification, open-circuit short-circuiting,
+single-attempt payment mutations, Gateway Problem Details, and timeout configuration.
+
+Prometheus metric wiring is present through Actuator and Resilience4j Micrometer. A deployed
+Grafana dashboard plus runtime fault injection remains release-environment evidence and is not
+claimed from source tests alone.
+
 ## Current boundary
 
 The Order, Inventory, and Payment source plus their internal Kafka Saga can be completed and

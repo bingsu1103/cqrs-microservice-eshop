@@ -20,7 +20,7 @@
 | `service` | `CartService` | Điều phối use case và gọi Catalog/Inventory |
 | `domain` | `Cart`, `CartItem`, `CartRuleViolation` | Business invariant, tính tổng và mutation bất biến |
 | `repository` | `CartRepository`, `RedisCartRepository` | Lưu/đọc Redis, TTL, optimistic CAS |
-| `client` | `CatalogClient`, `InventoryClient` | HTTP client đồng bộ có connect/read timeout |
+| `client` | `CatalogClient`, `InventoryClient` | HTTP client đồng bộ có timeout, circuit breaker riêng và một safe retry cho dependency failure |
 | `dto` | request/response/validation record | Không expose trực tiếp domain storage format |
 | `config` | Redis, RestClient, JWT, CORS | Cấu hình kỹ thuật tách khỏi nghiệp vụ |
 
@@ -76,6 +76,11 @@ Nếu request khác sửa cùng key giữa bước đọc và ghi, Lua trả th�
 
 Hash subject giảm lộ định danh khi xem key Redis. Đây không phải encryption; ACL,
 network policy và encryption-at-rest vẫn là trách nhiệm của hạ tầng production.
+
+Catalog/Inventory call giữ connect timeout 2 giây và read timeout 5 giây. Chỉ
+`DownstreamServiceUnavailable` được retry một lần; 404/Product/SKU business rejection không retry
+và không làm circuit breaker hiểu sai là outage. Khi breaker mở, Cart trả dependency-unavailable
+ngay thay vì tiếp tục chiếm connection tới service đang lỗi.
 
 ## 7. Checkout revalidation
 

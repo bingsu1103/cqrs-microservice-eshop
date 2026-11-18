@@ -33,6 +33,8 @@ payment đã `SUCCEEDED` trả cùng transaction ID.
 - command dedup theo `commandId`, payment unique theo `orderId` và `provider_txn_ref`;
 - optimistic version trên payment và pessimistic lock khi xử lý checkout;
 - outbox retry có exponential backoff và trạng thái `DEAD` sau 10 lần.
+- Braintree/VNPay có connect/read timeout và circuit breaker theo provider; mỗi synchronous
+  sale/query/refund chỉ gọi provider một lần, không generic retry khi kết quả tài chính chưa chắc chắn.
 
 ## Adapter VNPay được giữ lại
 

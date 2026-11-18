@@ -12,6 +12,7 @@ Axon hay gRPC. Module đã có:
 - PostgreSQL inbox/delivery dùng `event_id` làm primary key để chống replay;
 - template tiếng Việt version 1, text + HTML có escape dữ liệu động;
 - SMTP adapter phù hợp Mailpit local và có thể cấu hình SES SMTP sau này;
+- SMTP connect/read/write đều có timeout; không chồng circuit breaker/generic retry lên worker;
 - worker khóa pessimistic các delivery đến hạn, retry exponential và chuyển
   `DEAD` rồi phát metadata lỗi sang `eshop.notification.dlt.v1`;
 - `Message-ID` ổn định theo `eventId` để hỗ trợ dedup phía SMTP/provider;
