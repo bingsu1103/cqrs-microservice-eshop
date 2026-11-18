@@ -7,6 +7,10 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 
+import java.net.URI;
+import java.util.LinkedHashSet;
+
+import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_ORIGINAL_REQUEST_URL_ATTR;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DownstreamFallbackControllerTest {
@@ -28,5 +32,19 @@ class DownstreamFallbackControllerTest {
         assertThat(response.getBody().getInstance().toString()).isEqualTo("/api/v1/catalog/products");
         assertThat(response.getBody().getProperties())
                 .containsEntry("correlationId", "00000000-0000-0000-0000-000000000001");
+    }
+
+    @Test
+    void preservesOriginalApiPathAfterForwardingToFallback() {
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/internal/downstream-unavailable"));
+        exchange.getAttributes().put(GATEWAY_ORIGINAL_REQUEST_URL_ATTR,
+                new LinkedHashSet<>(java.util.List.of(
+                        URI.create("http://localhost:8080/api/v1/catalog/products?page=2"))));
+
+        var response = new DownstreamFallbackController().unavailable(exchange).block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getInstance().toString()).isEqualTo("/api/v1/catalog/products");
     }
 }
