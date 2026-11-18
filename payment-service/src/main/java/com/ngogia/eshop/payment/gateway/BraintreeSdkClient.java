@@ -7,11 +7,14 @@ import com.braintreegateway.Transaction;
 import com.braintreegateway.TransactionRefundRequest;
 import com.braintreegateway.TransactionRequest;
 import com.braintreegateway.TransactionSearchRequest;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public class BraintreeSdkClient implements BraintreeClient {
     private static final Set<Transaction.Status> SUCCEEDED_STATUSES = EnumSet.of(
@@ -30,20 +33,19 @@ public class BraintreeSdkClient implements BraintreeClient {
             Transaction.Status.VOIDED);
     private final BraintreeGateway gateway;
     private final String merchantAccountId;
+    private final CircuitBreaker circuitBreaker;
 
     public BraintreeSdkClient(BraintreeGateway gateway,
-                              @Value("${eshop.braintree.merchant-account-id:}") String merchantAccountId) {
+                              @Value("${eshop.braintree.merchant-account-id:}") String merchantAccountId,
+                              CircuitBreakerRegistry circuitBreakers) {
         this.gateway = gateway;
         this.merchantAccountId = merchantAccountId == null ? "" : merchantAccountId.trim();
+        this.circuitBreaker = circuitBreakers.circuitBreaker("braintreeProvider");
     }
 
     @Override
     public String generateClientToken() {
-        try {
-            return gateway.clientToken().generate();
-        } catch (RuntimeException exception) {
-            throw new PaymentProviderException("Braintree client token could not be generated", exception);
-        }
+        return execute(() -> gateway.clientToken().generate(), "Braintree client token could not be generated");
     }
 
     @Override
@@ -56,15 +58,13 @@ public class BraintreeSdkClient implements BraintreeClient {
                 .apiRequestKey(idempotencyKey);
         if (!merchantAccountId.isBlank()) request.merchantAccountId(merchantAccountId);
         request.options().submitForSettlement(true).done();
-        try {
+        return execute(() -> {
             Result<Transaction> result = gateway.transaction().sale(request);
             if (result.isSuccess()) {
                 return new BraintreeSaleResult(true, result.getTarget().getId(), result.getMessage());
             }
             return new BraintreeSaleResult(false, null, result.getMessage());
-        } catch (RuntimeException exception) {
-            throw new PaymentProviderException("Braintree transaction request failed", exception);
-        }
+        }, "Braintree transaction request failed");
     }
 
     @Override
@@ -72,22 +72,20 @@ public class BraintreeSdkClient implements BraintreeClient {
         TransactionRefundRequest request = new TransactionRefundRequest()
                 .amount(amount)
                 .apiRequestKey(idempotencyKey);
-        try {
+        return execute(() -> {
             Result<Transaction> result = gateway.transaction().refund(transactionId, request);
             if (result.isSuccess()) {
                 return new BraintreeRefundResult(true, result.getTarget().getId(), result.getMessage());
             }
             return new BraintreeRefundResult(false, null, result.getMessage());
-        } catch (RuntimeException exception) {
-            throw new PaymentProviderException("Braintree refund request failed", exception);
-        }
+        }, "Braintree refund request failed");
     }
 
     @Override
     public BraintreeTransactionResult findSale(String orderId, BigDecimal amount) {
         TransactionSearchRequest request = new TransactionSearchRequest();
         request.orderId().is(orderId);
-        try {
+        return execute(() -> {
             ResourceCollection<Transaction> matches = gateway.transaction().search(request);
             Transaction match = null;
             for (Transaction transaction : matches) {
@@ -106,8 +104,16 @@ public class BraintreeSdkClient implements BraintreeClient {
             }
             BraintreeTransactionResult.State state = mapStatus(match.getStatus());
             return new BraintreeTransactionResult(state, match.getId(), match.getStatus().name());
+        }, "Braintree transaction lookup failed");
+    }
+
+    private <T> T execute(Supplier<T> operation, String failureMessage) {
+        try {
+            return circuitBreaker.executeSupplier(operation);
+        } catch (PaymentProviderException exception) {
+            throw exception;
         } catch (RuntimeException exception) {
-            throw new PaymentProviderException("Braintree transaction lookup failed", exception);
+            throw new PaymentProviderException(failureMessage, exception);
         }
     }
 

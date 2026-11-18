@@ -2,10 +2,13 @@ package com.ngogia.eshop.payment.gateway;
 
 import com.ngogia.eshop.payment.domain.Payment;
 import com.ngogia.eshop.payment.domain.Refund;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
@@ -23,14 +26,16 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 
 class VnpayTransactionClientTest {
     private static final String SECRET = "secret";
     private static final Instant CREATED = Instant.parse("2026-11-10T07:00:00Z");
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-    private final VnpayTransactionClient client = new VnpayTransactionClient(builder, "http://vnpay/api",
-            "TESTCODE", SECRET, "127.0.0.1");
+    private final VnpayTransactionClient client = new VnpayTransactionClient(
+            builder.baseUrl("http://vnpay/api").build(), "TESTCODE", SECRET, "127.0.0.1",
+            CircuitBreakerRegistry.ofDefaults());
 
     @Test
     void signsQueryAndVerifiesProviderResponse() throws Exception {
@@ -80,6 +85,30 @@ class VnpayTransactionClientTest {
         assertThatThrownBy(() -> client.refund(payment, refund, CREATED.plusSeconds(60)))
                 .isInstanceOf(PaymentProviderException.class).hasMessageContaining("does not match");
         server.verify();
+    }
+
+    @Test
+    void openCircuitStopsProviderCallsWithoutRetry() {
+        RestClient.Builder localBuilder = RestClient.builder();
+        MockRestServiceServer localServer = MockRestServiceServer.bindTo(localBuilder).build();
+        localServer.expect(ExpectedCount.twice(), requestTo("http://vnpay/api"))
+                .andRespond(withServerError());
+        CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
+                .slidingWindowSize(2)
+                .minimumNumberOfCalls(2)
+                .failureRateThreshold(50)
+                .recordException(error -> error instanceof PaymentProviderException)
+                .build());
+        VnpayTransactionClient protectedClient = new VnpayTransactionClient(
+                localBuilder.baseUrl("http://vnpay/api").build(), "TESTCODE", SECRET, "127.0.0.1", registry);
+
+        assertThatThrownBy(() -> protectedClient.query(payment(), "request0000000000000000000000001", CREATED))
+                .isInstanceOf(PaymentProviderException.class);
+        assertThatThrownBy(() -> protectedClient.query(payment(), "request0000000000000000000000002", CREATED))
+                .isInstanceOf(PaymentProviderException.class);
+        assertThatThrownBy(() -> protectedClient.query(payment(), "request0000000000000000000000003", CREATED))
+                .isInstanceOf(PaymentProviderException.class);
+        localServer.verify();
     }
 
     private Payment payment() {

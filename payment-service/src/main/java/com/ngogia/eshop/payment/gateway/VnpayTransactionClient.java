@@ -2,6 +2,9 @@ package com.ngogia.eshop.payment.gateway;
 
 import com.ngogia.eshop.payment.domain.Payment;
 import com.ngogia.eshop.payment.domain.Refund;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -13,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 @Component
 public class VnpayTransactionClient {
@@ -23,16 +27,18 @@ public class VnpayTransactionClient {
     private final String tmnCode;
     private final String hashSecret;
     private final String serverIp;
+    private final CircuitBreaker circuitBreaker;
 
-    public VnpayTransactionClient(RestClient.Builder builder,
-                                  @Value("${eshop.vnpay.api-url}") String apiUrl,
+    public VnpayTransactionClient(@Qualifier("vnpayRestClient") RestClient client,
                                   @Value("${eshop.vnpay.tmn-code}") String tmnCode,
                                   @Value("${eshop.vnpay.hash-secret}") String hashSecret,
-                                  @Value("${eshop.vnpay.client-ip}") String serverIp) {
-        this.client = builder.baseUrl(apiUrl).build();
+                                  @Value("${eshop.vnpay.client-ip}") String serverIp,
+                                  CircuitBreakerRegistry circuitBreakers) {
+        this.client = client;
         this.tmnCode = tmnCode;
         this.hashSecret = hashSecret;
         this.serverIp = serverIp;
+        this.circuitBreaker = circuitBreakers.circuitBreaker("vnpayProvider");
     }
 
     public VnpayTransactionResult query(Payment payment, String requestId, Instant now) {
@@ -45,7 +51,7 @@ public class VnpayTransactionClient {
         request.put("vnp_SecureHash", sign(List.of("vnp_RequestId", "vnp_Version", "vnp_Command",
                 "vnp_TmnCode", "vnp_TxnRef", "vnp_TransactionDate", "vnp_CreateDate", "vnp_IpAddr",
                 "vnp_OrderInfo"), request));
-        return exchange(request, true, payment.getProviderTxnRef(), payment.getAmount(), null);
+        return execute(() -> exchange(request, true, payment.getProviderTxnRef(), payment.getAmount(), null));
     }
 
     public VnpayTransactionResult refund(Payment payment, Refund refund, Instant now) {
@@ -63,7 +69,18 @@ public class VnpayTransactionClient {
                 "vnp_TmnCode", "vnp_TransactionType", "vnp_TxnRef", "vnp_Amount", "vnp_TransactionNo",
                 "vnp_TransactionDate", "vnp_CreateBy", "vnp_CreateDate", "vnp_IpAddr", "vnp_OrderInfo"),
                 request));
-        return exchange(request, false, payment.getProviderTxnRef(), refund.getAmount(), refund.getTransactionType());
+        return execute(() -> exchange(request, false, payment.getProviderTxnRef(), refund.getAmount(),
+                refund.getTransactionType()));
+    }
+
+    private VnpayTransactionResult execute(Supplier<VnpayTransactionResult> operation) {
+        try {
+            return circuitBreaker.executeSupplier(operation);
+        } catch (PaymentProviderException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            throw new PaymentProviderException("VNPay transaction API is unavailable", exception);
+        }
     }
 
     private VnpayTransactionResult exchange(Map<String, String> request, boolean query, String expectedTxnRef,

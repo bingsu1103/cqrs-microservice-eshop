@@ -8,6 +8,8 @@ import com.braintreegateway.Transaction;
 import com.braintreegateway.TransactionGateway;
 import com.braintreegateway.TransactionRefundRequest;
 import com.braintreegateway.TransactionSearchRequest;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -16,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class BraintreeSdkClientTest {
@@ -35,7 +39,7 @@ class BraintreeSdkClientTest {
         when(result.getTarget()).thenReturn(transaction);
         when(transaction.getId()).thenReturn("bt-sale-1");
 
-        var client = new BraintreeSdkClient(gateway, "vnd-account");
+        var client = client("vnd-account");
 
         assertThat(client.generateClientToken()).isEqualTo("client-token");
         assertThat(client.sale("nonce", BigDecimal.valueOf(50_000), "order-1", "bt-ref"))
@@ -50,7 +54,7 @@ class BraintreeSdkClientTest {
         when(transactions.sale(any())).thenReturn(result);
         when(result.isSuccess()).thenReturn(false);
         when(result.getMessage()).thenReturn("declined");
-        var client = new BraintreeSdkClient(gateway, "");
+        var client = client("");
 
         assertThat(client.sale("nonce", BigDecimal.ONE, "order", "bt-ref"))
                 .isEqualTo(new BraintreeSaleResult(false, null, "declined"));
@@ -77,7 +81,7 @@ class BraintreeSdkClientTest {
         when(refund.getId()).thenReturn("refund-1");
         when(rejected.isSuccess()).thenReturn(false);
         when(rejected.getMessage()).thenReturn("not settled");
-        var client = new BraintreeSdkClient(gateway, "");
+        var client = client("");
 
         assertThat(client.refund("sale-1", BigDecimal.TEN, "refund-key"))
                 .isEqualTo(new BraintreeRefundResult(true, "refund-1", null));
@@ -92,7 +96,7 @@ class BraintreeSdkClientTest {
         when(transactions.refund(org.mockito.ArgumentMatchers.eq("sale-1"),
                 any(TransactionRefundRequest.class))).thenThrow(new IllegalStateException("offline"));
 
-        assertThatThrownBy(() -> new BraintreeSdkClient(gateway, "")
+        assertThatThrownBy(() -> client("")
                 .refund("sale-1", BigDecimal.TEN, "refund-key"))
                 .isInstanceOf(PaymentProviderException.class).hasMessageContaining("refund");
     }
@@ -110,12 +114,12 @@ class BraintreeSdkClientTest {
         when(transaction.getStatus()).thenReturn(Transaction.Status.SETTLING);
         when(transaction.getId()).thenReturn("sale-1");
 
-        assertThat(new BraintreeSdkClient(gateway, "").findSale("order-1", BigDecimal.valueOf(50_000)))
+        assertThat(client("").findSale("order-1", BigDecimal.valueOf(50_000)))
                 .isEqualTo(new BraintreeTransactionResult(
                         BraintreeTransactionResult.State.SUCCEEDED, "sale-1", "SETTLING"));
 
         when(transaction.getStatus()).thenReturn(Transaction.Status.PROCESSOR_DECLINED);
-        assertThat(new BraintreeSdkClient(gateway, "").findSale("order-1", BigDecimal.valueOf(50_000)).state())
+        assertThat(client("").findSale("order-1", BigDecimal.valueOf(50_000)).state())
                 .isEqualTo(BraintreeTransactionResult.State.FAILED);
     }
 
@@ -129,7 +133,7 @@ class BraintreeSdkClientTest {
         when(transactions.search(any(TransactionSearchRequest.class))).thenReturn(matches);
         when(matches.iterator()).thenReturn(java.util.List.<Transaction>of().iterator(),
                 java.util.List.of(first, second).iterator());
-        var client = new BraintreeSdkClient(gateway, "");
+        var client = client("");
 
         assertThat(client.findSale("order-1", BigDecimal.TEN).state())
                 .isEqualTo(BraintreeTransactionResult.State.NOT_FOUND);
@@ -140,6 +144,33 @@ class BraintreeSdkClientTest {
                 .thenThrow(new IllegalStateException("offline"));
         assertThatThrownBy(() -> client.findSale("order-1", BigDecimal.TEN))
                 .isInstanceOf(PaymentProviderException.class).hasMessageContaining("lookup");
+    }
+
+    @Test
+    void openCircuitStopsSaleWithoutRetryingProviderMutation() {
+        TransactionGateway transactions = mock(TransactionGateway.class);
+        when(gateway.transaction()).thenReturn(transactions);
+        when(transactions.sale(any())).thenThrow(new IllegalStateException("offline"));
+        CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
+                .slidingWindowSize(2)
+                .minimumNumberOfCalls(2)
+                .failureRateThreshold(50)
+                .recordException(error -> error instanceof RuntimeException)
+                .build());
+        BraintreeSdkClient client = new BraintreeSdkClient(gateway, "", registry);
+
+        assertThatThrownBy(() -> client.sale("nonce", BigDecimal.ONE, "order", "key-1"))
+                .isInstanceOf(PaymentProviderException.class);
+        assertThatThrownBy(() -> client.sale("nonce", BigDecimal.ONE, "order", "key-2"))
+                .isInstanceOf(PaymentProviderException.class);
+        assertThatThrownBy(() -> client.sale("nonce", BigDecimal.ONE, "order", "key-3"))
+                .isInstanceOf(PaymentProviderException.class);
+
+        verify(transactions, times(2)).sale(any());
+    }
+
+    private BraintreeSdkClient client(String merchantAccountId) {
+        return new BraintreeSdkClient(gateway, merchantAccountId, CircuitBreakerRegistry.ofDefaults());
     }
 
     private static Transaction matchingSale(String id) {
