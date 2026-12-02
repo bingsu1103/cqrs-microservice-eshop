@@ -1,0 +1,283 @@
+---
+- name: Validate release inputs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    services: "{{ lookup('ansible.builtin.file', playbook_dir + '/../services.json') | from_json }}"
+    release: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'ESHOP_RELEASE_FILE')) | from_json }}"
+    runtime: "{{ lookup('ansible.builtin.env', 'ESHOP_RUNTIME_JSON') | from_json }}"
+  tasks:
+    - name: Check digest manifest matches the selected commit and service catalog
+      ansible.builtin.assert:
+        that:
+          - release.commit is match('^[a-f0-9]{40}$')
+          - release.commit == lookup('ansible.builtin.env', 'GITHUB_SHA')
+          - (release.images.keys() | sort) == (services.keys() | sort)
+          - release.images[item] is match('^docker[.]io/[a-z0-9][a-z0-9_-]*/eshop-' ~ item ~ '@sha256:[a-f0-9]{64}$')
+        quiet: true
+      loop: "{{ services.keys() | list }}"
+
+    - name: Check required credentials and shared configuration
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env', 'DOCKERHUB_PULL_USERNAME') | length > 0
+          - lookup('ansible.builtin.env', 'DOCKERHUB_PULL_TOKEN') | length > 0
+          - lookup('ansible.builtin.env', 'ACME_EMAIL') is match('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+          - runtime is mapping
+          - runtime.common.KEYCLOAK_ISSUER_URI is match('^https://[^/ ]+/realms/[^/ ]+$')
+          - runtime.common.KEYCLOAK_JWK_SET_URI | default('https://unused.invalid') is match('^https://[^ ]+$')
+          - runtime['storefront-web'].SESSION_SECRET | length >= 32
+      no_log: true
+
+    - name: Check service environment keys and values
+      ansible.builtin.assert:
+        that:
+          - runtime[item.key] | default({}) is mapping
+          - (item.value.required_env | default([]) | difference((runtime[item.key] | default({})).keys())) | length == 0
+          - "(runtime[item.key] | default({})).values() | reject('string') | list | length == 0"
+          - "(item.value.required_env | default([]) | map('extract', runtime[item.key] | default({})) | select('match', '^\\s*$') | list | length) == 0"
+        fail_msg: "Missing or invalid runtime configuration for {{ item.key }}."
+        quiet: true
+      loop: "{{ services | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+- name: Configure the K3s control plane
+  hosts: k3s_server
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    k3s_role: server
+  tasks:
+    - name: Install the K3s server
+      ansible.builtin.import_tasks: tasks/install-k3s.yml
+
+    - name: Wait for the Kubernetes API
+      ansible.builtin.command: /usr/local/bin/k3s kubectl get --raw=/readyz
+      register: k3s_ready
+      until: k3s_ready.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Read the K3s agent join token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/agent-token
+      register: k3s_token
+      no_log: true
+
+    - name: Share the join token with worker tasks
+      ansible.builtin.set_fact:
+        k3s_join_token: "{{ k3s_token.content | b64decode | trim }}"
+      no_log: true
+
+    - name: Configure packaged Traefik and automatic HTTPS
+      vars:
+        acme_email: "{{ lookup('ansible.builtin.env', 'ACME_EMAIL') }}"
+      ansible.builtin.command: /usr/local/bin/k3s kubectl apply --server-side --field-manager=eshop-cd -f -
+      args:
+        stdin: "{{ lookup('ansible.builtin.template', 'templates/traefik.yml.j2') }}"
+
+- name: Join the service workers to K3s
+  hosts: k3s_workers
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  serial: 3
+  vars:
+    k3s_role: agent
+  tasks:
+    - name: Install the K3s agent
+      ansible.builtin.import_tasks: tasks/install-k3s.yml
+
+- name: Deploy the published application release
+  hosts: k3s_server
+  become: true
+  gather_facts: false
+  vars:
+    services: "{{ lookup('ansible.builtin.file', playbook_dir + '/../services.json') | from_json }}"
+    release: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'ESHOP_RELEASE_FILE')) | from_json }}"
+    runtime: "{{ lookup('ansible.builtin.env', 'ESHOP_RUNTIME_JSON') | from_json }}"
+    release_directory: /var/lib/eshop-cd
+    registry_secret_name: dockerhub-pull
+    worker_nodes: "{{ groups.k3s_workers | map('extract', hostvars, 'k3s_node_name') | map('regex_replace', '^', 'node/') | list }}"
+  tasks:
+    - name: Wait for each required worker
+      ansible.builtin.command:
+        argv: [/usr/local/bin/k3s, kubectl, wait, "--for=condition=Ready",
+               "{{ item }}", "--timeout=20s"]
+      register: worker_ready
+      until: worker_ready.rc == 0
+      retries: 12
+      delay: 5
+      changed_when: false
+      loop: "{{ worker_nodes }}"
+
+    - name: List service workers known by Kubernetes
+      ansible.builtin.command: /usr/local/bin/k3s kubectl get nodes --selector=eshop.io/service -o name
+      register: registered_workers
+      changed_when: false
+
+    - name: Remove node records for replaced or retired EC2 workers
+      ansible.builtin.command:
+        argv: [/usr/local/bin/k3s, kubectl, delete, "{{ item }}", --ignore-not-found]
+      loop: "{{ registered_workers.stdout_lines | difference(worker_nodes) }}"
+
+    - name: Ensure the application namespace exists
+      ansible.builtin.command: /usr/local/bin/k3s kubectl apply --server-side --field-manager=eshop-cd -f -
+      args:
+        stdin: '{"apiVersion":"v1","kind":"Namespace","metadata":{"name":"eshop"}}'
+
+    - name: Configure Docker Hub image pulls
+      ansible.builtin.command: /usr/local/bin/k3s kubectl apply --server-side --field-manager=eshop-cd -f -
+      args:
+        stdin: "{{ pull_secret | to_json }}"
+      no_log: true
+      vars:
+        username: "{{ lookup('ansible.builtin.env', 'DOCKERHUB_PULL_USERNAME') }}"
+        token: "{{ lookup('ansible.builtin.env', 'DOCKERHUB_PULL_TOKEN') }}"
+        docker_config: "{{ {'auths': {'https://index.docker.io/v1/': {'auth': (username ~ ':' ~ token) | b64encode}}} }}"
+        pull_secret:
+          apiVersion: v1
+          kind: Secret
+          metadata: {name: "{{ registry_secret_name }}", namespace: eshop}
+          type: kubernetes.io/dockerconfigjson
+          data: {".dockerconfigjson": "{{ docker_config | to_json | b64encode }}"}
+
+    - name: Prepare service environments
+      ansible.builtin.set_fact:
+        runtime_environments: "{{ lookup('ansible.builtin.template', 'templates/environment.json.j2') | from_json }}"
+        runtime_secret_names: {}
+      no_log: true
+
+    - name: Identify runtime Secrets by configuration hash
+      vars:
+        digest: "{{ (runtime_environments[item] | to_json(sort_keys=true) | hash('sha256'))[:20] }}"
+      ansible.builtin.set_fact:
+        runtime_secret_names: "{{ runtime_secret_names | combine({item: item ~ '-' ~ digest}) }}"
+      loop: "{{ services.keys() | list }}"
+      no_log: true
+
+    - name: Apply versioned runtime Secrets
+      ansible.builtin.command: /usr/local/bin/k3s kubectl apply --server-side --field-manager=eshop-cd -f -
+      args:
+        stdin: "{{ runtime_secret | to_json }}"
+      loop: "{{ services.keys() | list }}"
+      no_log: true
+      vars:
+        runtime_secret:
+          apiVersion: v1
+          kind: Secret
+          metadata: {name: "{{ runtime_secret_names[item] }}", namespace: eshop}
+          immutable: true
+          type: Opaque
+          data: "{{ dict(runtime_environments[item].keys() | zip(runtime_environments[item].values() | map('b64encode'))) }}"
+
+    - name: Create the release directory
+      ansible.builtin.file:
+        path: "{{ release_directory }}"
+        state: directory
+        mode: "0700"
+
+    - name: Stage the candidate manifest
+      ansible.builtin.template:
+        src: templates/workloads.yml.j2
+        dest: "{{ release_directory }}/candidate.yml"
+        mode: "0600"
+
+    - name: Check for a previously successful release
+      ansible.builtin.stat:
+        path: "{{ release_directory }}/active.yml"
+      register: previous_release
+
+    - name: Read the previous workload list
+      when: previous_release.stat.exists
+      block:
+        - name: Read active manifest
+          ansible.builtin.slurp:
+            src: "{{ release_directory }}/active.yml"
+          register: active_manifest
+
+        - name: Identify previously deployed services
+          ansible.builtin.set_fact:
+            previous_services: "{{ active_manifest.content | b64decode | from_yaml_all |
+              selectattr('kind', 'defined') | selectattr('kind', 'equalto', 'Deployment') |
+              map(attribute='metadata.name') | list }}"
+
+    - name: Apply and verify candidate release
+      block:
+        - name: Apply Deployments, Services and Ingress
+          ansible.builtin.command:
+            argv: [/usr/local/bin/k3s, kubectl, apply, --server-side, --field-manager=eshop-cd, -f,
+                   "{{ release_directory }}/candidate.yml"]
+
+        - name: Check candidate rollouts
+          ansible.builtin.include_tasks: tasks/verify-rollout.yml
+          vars:
+            rollout_services: "{{ services.keys() | list }}"
+
+        - name: Check storefront HTTPS and BFF-to-catalog routing from the runner
+          ansible.builtin.uri:
+            url: "https://{{ storefront_domain }}{{ item }}"
+            follow_redirects: none
+            status_code: 200
+            timeout: 15
+          loop:
+            - /
+            - /api/bff/api/v1/catalog/products
+          delegate_to: localhost
+          become: false
+          vars:
+            ansible_connection: local
+          register: smoke_test
+          until: smoke_test.status | default(0) == 200
+          retries: 25
+          delay: 10
+
+        - name: Remove services retired by the verified release
+          ansible.builtin.command:
+            argv: [/usr/local/bin/k3s, kubectl, -n, eshop, delete, "deployment/{{ item }}",
+                   "service/{{ item }}", --ignore-not-found]
+          loop: "{{ previous_services | default([]) | difference(services.keys()) }}"
+
+        - name: Mark the checked release as active
+          ansible.builtin.command:
+            argv: [mv, "{{ release_directory }}/candidate.yml", "{{ release_directory }}/active.yml"]
+      rescue:
+        - name: Show pod status before recovery
+          ansible.builtin.command: /usr/local/bin/k3s kubectl -n eshop get pods -o wide
+          register: pod_status
+          changed_when: false
+          failed_when: false
+
+        - name: Report candidate status
+          ansible.builtin.debug:
+            var: pod_status.stdout_lines
+
+        - name: Recover the previous successful release
+          when: previous_release.stat.exists
+          block:
+            - name: Reapply the active manifest
+              ansible.builtin.command:
+                argv: [/usr/local/bin/k3s, kubectl, apply, --server-side, --field-manager=eshop-cd, -f,
+                       "{{ release_directory }}/active.yml"]
+
+            - name: Remove workloads added by the failed release
+              ansible.builtin.command:
+                argv: [/usr/local/bin/k3s, kubectl, -n, eshop, delete, "deployment/{{ item }}",
+                       "service/{{ item }}", --ignore-not-found]
+              loop: "{{ services.keys() | difference(previous_services) }}"
+
+            - name: Check recovery rollouts
+              ansible.builtin.include_tasks: tasks/verify-rollout.yml
+              vars:
+                rollout_services: "{{ previous_services }}"
+
+        - name: Fail the deployment job
+          ansible.builtin.fail:
+            msg: >-
+              {{ 'Candidate failed and the previous release was restored.' if previous_release.stat.exists else
+                 'First deployment failed. Candidate resources are available for diagnosis.' }}

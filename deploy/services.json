@@ -1,0 +1,38 @@
+{
+  "discovery-server": {
+    "port": 8761, "health_path": "/actuator/health/readiness", "memory": 320, "heap": 150
+  },
+  "api-gateway": {
+    "port": 8080, "health_path": "/actuator/health/readiness", "memory": 384, "heap": 176,
+    "required_env": ["GATEWAY_REDIS_URL"]
+  },
+  "catalog-service": {
+    "port": 8082, "health_path": "/actuator/health/readiness", "memory": 448, "heap": 208,
+    "required_env": ["CATALOG_DB_URL", "CATALOG_DB_USERNAME", "CATALOG_DB_PASSWORD", "CATALOG_MONGODB_URI",
+      "CATALOG_MEDIA_BUCKET", "CATALOG_MEDIA_REGION", "CATALOG_MEDIA_ENDPOINT", "CATALOG_MEDIA_ACCESS_KEY", "CATALOG_MEDIA_SECRET_KEY"]
+  },
+  "inventory-service": {
+    "port": 8083, "health_path": "/actuator/health/readiness", "memory": 384, "heap": 176, "jar_suffix": "-exec",
+    "required_env": ["INVENTORY_DB_URL", "INVENTORY_DB_USERNAME", "INVENTORY_DB_PASSWORD", "KAFKA_BOOTSTRAP_SERVERS"]
+  },
+  "cart-service": {
+    "port": 8084, "health_path": "/actuator/health/readiness", "memory": 320, "heap": 150,
+    "required_env": ["CART_REDIS_URL"]
+  },
+  "order-service": {
+    "port": 8085, "health_path": "/actuator/health/readiness", "memory": 448, "heap": 208, "jar_suffix": "-exec",
+    "required_env": ["ORDER_DB_URL", "ORDER_DB_USERNAME", "ORDER_DB_PASSWORD", "ORDER_MONGODB_URI", "KAFKA_BOOTSTRAP_SERVERS"]
+  },
+  "payment-service": {
+    "port": 8086, "health_path": "/actuator/health/readiness", "memory": 384, "heap": 176, "jar_suffix": "-exec",
+    "required_env": ["PAYMENT_DB_URL", "PAYMENT_DB_USERNAME", "PAYMENT_DB_PASSWORD", "KAFKA_BOOTSTRAP_SERVERS"]
+  },
+  "notification-service": {
+    "port": 8087, "health_path": "/actuator/health/readiness", "memory": 384, "heap": 176,
+    "required_env": ["NOTIFICATION_DB_URL", "NOTIFICATION_DB_USERNAME", "NOTIFICATION_DB_PASSWORD", "KAFKA_BOOTSTRAP_SERVERS", "SMTP_HOST"]
+  },
+  "storefront-web": {
+    "port": 3000, "health_path": "/", "memory": 256, "node": true,
+    "required_env": ["KEYCLOAK_CLIENT_ID", "KEYCLOAK_CLIENT_SECRET", "REDIS_URL", "SESSION_SECRET"]
+  }
+}

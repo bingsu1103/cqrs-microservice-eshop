@@ -1,0 +1,114 @@
+{% for name, service in services.items() %}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ name }}
+  namespace: eshop
+spec:
+  selector:
+    app: {{ name }}
+  ports:
+    - name: http
+      port: {{ service.port }}
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ name }}
+  namespace: eshop
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  progressDeadlineSeconds: 300
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ name }}
+  template:
+    metadata:
+      labels:
+        app: {{ name }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        eshop.io/service: {{ name }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: {{ registry_secret_name }}
+      containers:
+        - name: {{ name }}
+          image: {{ release.images[name] | to_json }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: {{ service.port }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - secretRef:
+                name: {{ runtime_secret_names[name] }}
+          resources:
+            requests:
+              cpu: 150m
+              memory: {{ service.memory - 64 }}Mi
+            limits:
+              cpu: "1"
+              memory: {{ service.memory }}Mi
+          startupProbe:
+            httpGet:
+              path: {{ service.health_path }}
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 48
+          readinessProbe:
+            httpGet:
+              path: {{ service.health_path }}
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+{% if service.node | default(false) %}
+            tcpSocket:
+              port: http
+{% else %}
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+{% endif %}
+            periodSeconds: 10
+            timeoutSeconds: 3
+{% endfor %}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: storefront
+  namespace: eshop
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.certresolver: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [{{ storefront_domain | to_json }}]
+  rules:
+    - host: {{ storefront_domain | to_json }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: storefront-web
+                port:
+                  name: http

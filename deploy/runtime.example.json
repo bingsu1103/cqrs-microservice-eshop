@@ -1,0 +1,65 @@
+{
+  "common": {
+    "KEYCLOAK_ISSUER_URI": "https://auth.example.com/realms/eshop"
+  },
+  "api-gateway": {
+    "GATEWAY_REDIS_URL": "rediss://redis.example.com:6379/0"
+  },
+  "catalog-service": {
+    "CATALOG_DB_URL": "jdbc:postgresql://postgres.example.com:5432/catalog?sslmode=require",
+    "CATALOG_DB_USERNAME": "catalog",
+    "CATALOG_DB_PASSWORD": "REPLACE_ME",
+    "CATALOG_MONGODB_URI": "mongodb://mongo.example.com:27017/catalog_read?tls=true",
+    "CATALOG_MEDIA_BUCKET": "REPLACE_ME",
+    "CATALOG_MEDIA_REGION": "ap-southeast-1",
+    "CATALOG_MEDIA_ENDPOINT": "https://s3.ap-southeast-1.amazonaws.com",
+    "CATALOG_MEDIA_PATH_STYLE": "false",
+    "CATALOG_MEDIA_ACCESS_KEY": "REPLACE_ME",
+    "CATALOG_MEDIA_SECRET_KEY": "REPLACE_ME"
+  },
+  "inventory-service": {
+    "INVENTORY_DB_URL": "jdbc:postgresql://postgres.example.com:5432/inventory?sslmode=require",
+    "INVENTORY_DB_USERNAME": "inventory",
+    "INVENTORY_DB_PASSWORD": "REPLACE_ME",
+    "KAFKA_BOOTSTRAP_SERVERS": "kafka.example.com:9093",
+    "SPRING_KAFKA_SECURITY_PROTOCOL": "SSL"
+  },
+  "cart-service": {
+    "CART_REDIS_URL": "rediss://redis.example.com:6379/1"
+  },
+  "order-service": {
+    "ORDER_DB_URL": "jdbc:postgresql://postgres.example.com:5432/orders?sslmode=require",
+    "ORDER_DB_USERNAME": "orders",
+    "ORDER_DB_PASSWORD": "REPLACE_ME",
+    "ORDER_MONGODB_URI": "mongodb://mongo.example.com:27017/order_read?tls=true",
+    "KAFKA_BOOTSTRAP_SERVERS": "kafka.example.com:9093",
+    "SPRING_KAFKA_SECURITY_PROTOCOL": "SSL"
+  },
+  "payment-service": {
+    "PAYMENT_DB_URL": "jdbc:postgresql://postgres.example.com:5432/payment?sslmode=require",
+    "PAYMENT_DB_USERNAME": "payment",
+    "PAYMENT_DB_PASSWORD": "REPLACE_ME",
+    "KAFKA_BOOTSTRAP_SERVERS": "kafka.example.com:9093",
+    "SPRING_KAFKA_SECURITY_PROTOCOL": "SSL"
+  },
+  "notification-service": {
+    "NOTIFICATION_DB_URL": "jdbc:postgresql://postgres.example.com:5432/notification?sslmode=require",
+    "NOTIFICATION_DB_USERNAME": "notification",
+    "NOTIFICATION_DB_PASSWORD": "REPLACE_ME",
+    "KAFKA_BOOTSTRAP_SERVERS": "kafka.example.com:9093",
+    "SPRING_KAFKA_SECURITY_PROTOCOL": "SSL",
+    "SMTP_HOST": "smtp.example.com",
+    "SMTP_PORT": "587",
+    "SMTP_AUTH": "true",
+    "SMTP_STARTTLS": "true",
+    "SMTP_USERNAME": "REPLACE_ME",
+    "SMTP_PASSWORD": "REPLACE_ME",
+    "NOTIFICATION_FROM": "no-reply@example.com"
+  },
+  "storefront-web": {
+    "KEYCLOAK_CLIENT_ID": "storefront-bff",
+    "KEYCLOAK_CLIENT_SECRET": "REPLACE_ME",
+    "REDIS_URL": "rediss://redis.example.com:6379/2",
+    "SESSION_SECRET": "REPLACE_WITH_AT_LEAST_32_RANDOM_CHARACTERS"
+  }
+}

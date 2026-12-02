@@ -1,0 +1,41 @@
+{%- set result = namespace(services={}) -%}
+{%- set origin = 'https://' ~ storefront_domain -%}
+{%- set issuer = runtime.common.KEYCLOAK_ISSUER_URI -%}
+{%- set jwks = runtime.common.KEYCLOAK_JWK_SET_URI | default(issuer ~ '/protocol/openid-connect/certs') -%}
+{%- set discovery = {
+      'SPRING_PROFILES_ACTIVE': 'eureka',
+      'EUREKA_DEFAULT_ZONE': 'http://discovery-server:8761/eureka/',
+      'SPRING_APPLICATION_JSON': {'eureka': {'instance': {'preferIpAddress': true}}} | to_json,
+      'KEYCLOAK_ISSUER_URI': issuer,
+      'KEYCLOAK_JWK_SET_URI': jwks,
+      'ESHOP_ALLOWED_ORIGINS': origin
+    } -%}
+{%- set defaults = {
+      'catalog-service': {'CATALOG_OUTBOX_RELAY_ENABLED': 'false'},
+      'inventory-service': {'INVENTORY_COMMAND_CONSUMER_ENABLED': 'true', 'INVENTORY_OUTBOX_RELAY_ENABLED': 'true'},
+      'order-service': {'ORDER_WORKFLOW_RELAY_ENABLED': 'true', 'ORDER_EVENT_CONSUMER_ENABLED': 'true',
+        'ORDER_TIMEOUT_ENABLED': 'true', 'ORDER_NOTIFICATION_RELAY_ENABLED': 'true'},
+      'payment-service': {'PAYMENT_COMMAND_CONSUMER_ENABLED': 'true', 'PAYMENT_OUTBOX_RELAY_ENABLED': 'true',
+        'PAYMENT_RECONCILIATION_ENABLED': 'true', 'BRAINTREE_CHECKOUT_BASE_URL': origin ~ '/payment/braintree',
+        'VNPAY_RETURN_URL': origin ~ '/payment/vnpay/return'},
+      'notification-service': {'NOTIFICATION_CONSUMER_ENABLED': 'true', 'NOTIFICATION_WORKER_ENABLED': 'true'}
+    } -%}
+{%- for name, service in services.items() -%}
+  {%- set values = runtime[name] | default({}) -%}
+  {%- if service.node | default(false) -%}
+    {%- set managed = {'APP_BASE_URL': origin, 'API_GATEWAY_URL': 'http://api-gateway:8080',
+        'KEYCLOAK_ISSUER': issuer, 'HOSTNAME': '0.0.0.0', 'PORT': service.port | string,
+        'NODE_OPTIONS': '--max-old-space-size=128'} -%}
+  {%- else -%}
+    {%- set managed = {'SERVER_PORT': service.port | string, 'MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED': 'true',
+        'JAVA_TOOL_OPTIONS': '-Xms32m -Xmx' ~ service.heap ~ 'm -XX:+UseSerialGC'} -%}
+    {%- if name == 'discovery-server' -%}
+      {%- set managed = managed | combine({'DISCOVERY_BIND_ADDRESS': '0.0.0.0'}) -%}
+    {%- else -%}
+      {%- set managed = managed | combine(discovery) -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- set environment = (defaults[name] | default({})) | combine(values, managed) -%}
+  {%- set result.services = result.services | combine({name: environment}) -%}
+{%- endfor -%}
+{{ result.services | to_json }}

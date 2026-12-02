@@ -1,0 +1,10 @@
+node-name: {{ inventory_hostname }}
+node-ip: {{ node_private_ip }}
+advertise-address: {{ node_private_ip }}
+tls-san:
+  - {{ node_private_ip }}
+secrets-encryption: true
+disable:
+  - metrics-server
+node-label:
+  - svccontroller.k3s.cattle.io/enablelb=true

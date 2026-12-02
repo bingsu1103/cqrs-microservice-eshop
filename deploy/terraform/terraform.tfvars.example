@@ -1,0 +1,7 @@
+aws_region        = "ap-southeast-1"
+cluster_name      = "eshop-prod"
+route53_zone_id   = "REPLACE_WITH_HOSTED_ZONE_ID"
+storefront_domain = "shop.example.com"
+github_repository = "bingsu1103/cqrs-microservice-eshop"
+
+# github_oidc_provider_arn = "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"

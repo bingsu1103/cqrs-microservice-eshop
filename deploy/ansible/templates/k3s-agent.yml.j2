@@ -1,0 +1,6 @@
+server: https://{{ hostvars[groups.k3s_server[0]].node_private_ip }}:6443
+token: {{ hostvars[groups.k3s_server[0]].k3s_join_token | to_json }}
+node-ip: {{ node_private_ip }}
+node-name: {{ k3s_node_name }}
+node-label:
+  - eshop.io/service={{ inventory_hostname }}

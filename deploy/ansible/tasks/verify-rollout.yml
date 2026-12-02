@@ -1,0 +1,14 @@
+---
+- name: Wait for every application rollout
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/k3s
+      - kubectl
+      - -n
+      - eshop
+      - rollout
+      - status
+      - "deployment/{{ item }}"
+      - --timeout=310s
+  loop: "{{ rollout_services }}"
+  changed_when: false
