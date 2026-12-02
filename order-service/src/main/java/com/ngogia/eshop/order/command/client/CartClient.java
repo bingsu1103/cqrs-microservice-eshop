@@ -1,5 +1,6 @@
 package com.ngogia.eshop.order.command.client;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
@@ -10,8 +11,9 @@ import org.springframework.web.client.RestClientException;
 public class CartClient {
     private final RestClient client;
 
-    public CartClient(RestClient.Builder builder, @Value("${eshop.clients.cart-url}") String baseUrl) {
-        this.client = builder.baseUrl(baseUrl).build();
+    public CartClient(@Qualifier("downstreamRestClientBuilder") RestClient.Builder builder,
+                      @Value("${eshop.clients.cart-url}") String baseUrl) {
+        this.client = builder.clone().baseUrl(baseUrl).build();
     }
 
     public CartValidationSnapshot validate(String bearerToken, String correlationId) {

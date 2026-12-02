@@ -14,6 +14,7 @@ flowchart TB
     GW --> INV[Inventory Service]
     GW --> ORD[Order Service]
     GW --> PAY[Payment Service]
+    GW -.->|Tìm instance theo service ID| EUREKA[Eureka registry]
 
     CAT --> CPG[(Catalog PostgreSQL<br/>Axon Event Store)]
     CAT --> CM[(Catalog Mongo read model)]
@@ -29,7 +30,6 @@ flowchart TB
     ORD --> KAFKA
     PAY --> KAFKA
     KAFKA --> NOTI[Notification Service]
-    KAFKA --> PROJ[Projection handlers]
     NOTI --> EMAIL[Email provider]
     PAY --> PSP[Payment provider sandbox]
 ```
@@ -38,6 +38,7 @@ flowchart TB
 
 - Browser chỉ gọi Next.js/BFF. BFF giữ OIDC tokens ở server session; cookie trình duyệt chỉ là session identifier.
 - Gateway xác thực JWT, rate limit và route; mỗi service vẫn xác thực JWT và authorization theo role/ownership (defense in depth).
+- Profile `eureka` dùng Spring Cloud Netflix để đăng ký và tra cứu các instance HTTP. Xem [cách chạy local](../README.md#chạy-local).
 - Trong Catalog/Order, command và query nội bộ đi qua Axon Gateway chạy embedded. Kafka chỉ truyền integration event giữa bounded contexts, không route Axon command xuyên service.
 - Notification không tham gia transaction đặt hàng; lỗi gửi email không làm rollback đơn.
 
@@ -154,7 +155,7 @@ audit actor, correlation ID, idempotency key và reason khi contract yêu cầu.
 2. Axon chuyển command đến `@CommandHandler` trong Aggregate.
 3. Aggregate kiểm tra invariant rồi gọi `AggregateLifecycle.apply(domainEvent)`.
 4. Event được append vào Axon JPA event store trong PostgreSQL; đây là write source-of-truth của aggregate.
-5. Tracking `@EventHandler` cập nhật MongoDB projection theo cách idempotent và lưu processing token ở PostgreSQL.
+5. Axon pooled streaming event processor đọc event đã lưu từ `eventStore`. `ProductProjection` và `TaxonomyProjection` cập nhật các collection `product_views` và `taxonomy_views`. Axon lưu vị trí xử lý vào `token_entry` trên PostgreSQL.
 6. Query API tạo query và gọi `QueryGateway`; `@QueryHandler` đọc MongoDB.
 7. Với event cần phát sang service khác, subscribing outbox handler ghi integration outbox trong cùng JPA Unit of Work với event store; relay chỉ publish Kafka sau commit.
 
@@ -167,6 +168,12 @@ Mongo document có thể chứa product + brand + category names + SKUs + price 
 - `CommandGateway`, `QueryGateway`, Aggregate, Event Handler và Projection theo cùng convention của Catalog.
 - Axon Saga điều phối workflow Order–Inventory–Payment; Kafka/outbox là kênh giao tiếp giữa các microservice.
 - Integration events vẫn được publish qua transactional outbox/Kafka. Không để event handler publish Kafka trực tiếp trước khi local transaction commit.
+
+Ví dụ, `ProductUpdatedEvent` đã commit trong PostgreSQL được `ProductProjection` đọc
+và áp dụng lên document sản phẩm ở MongoDB. Handler dùng số thứ tự event để bỏ qua
+bản cập nhật đã áp dụng. API đọc MongoDB có thể trả dữ liệu cũ trong khoảng thời gian
+giữa lúc command thành công và lúc projection cập nhật. Dữ liệu đọc được dựng từ
+domain events do ứng dụng ghi vào Event Store.
 
 ### Phân loại service và convention bắt buộc
 

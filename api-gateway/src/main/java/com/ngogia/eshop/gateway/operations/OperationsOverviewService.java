@@ -2,9 +2,12 @@ package com.ngogia.eshop.gateway.operations;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.reactive.LoadBalancedExchangeFilterFunction;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import java.time.Duration;
@@ -17,13 +20,20 @@ public class OperationsOverviewService {
     private final List<ServiceTarget> targets;
 
     @Autowired
-    public OperationsOverviewService(@Value("${eshop.gateway.catalog-uri}") String catalog,
+    public OperationsOverviewService(WebClient.Builder builder, LoadBalancedExchangeFilterFunction loadBalancer,
+            @Value("${eshop.gateway.catalog-uri}") String catalog,
             @Value("${eshop.gateway.inventory-uri}") String inventory,
             @Value("${eshop.gateway.cart-uri}") String cart,
             @Value("${eshop.gateway.order-uri}") String order,
             @Value("${eshop.gateway.payment-uri}") String payment,
             @Value("${eshop.gateway.notification-uri}") String notification) {
-        this(WebClient.create(), List.of(new ServiceTarget("Catalog", catalog),
+        this(builder.clone().filter((request, next) -> {
+            if (!"lb".equals(request.url().getScheme())) {
+                return next.exchange(request);
+            }
+            var serviceUri = UriComponentsBuilder.fromUri(request.url()).scheme("http").build(true).toUri();
+            return loadBalancer.filter(ClientRequest.from(request).url(serviceUri).build(), next);
+        }).build(), List.of(new ServiceTarget("Catalog", catalog),
                 new ServiceTarget("Inventory", inventory), new ServiceTarget("Cart", cart),
                 new ServiceTarget("Order", order), new ServiceTarget("Payment", payment),
                 new ServiceTarget("Notification", notification)));

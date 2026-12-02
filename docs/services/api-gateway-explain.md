@@ -370,15 +370,34 @@ Smoke test dùng Redis thật và upstream HTTP giả lập đã chứng minh:
 - burst 100 request cho kết quả 60 HTTP 200 và 40 HTTP 429;
 - admin không token trả 401 Problem Details.
 
-## 16. Biến môi trường
+## 16. Service discovery và biến môi trường
+
+Với profile `eureka`, Gateway và sáu backend service tự đăng ký instance bằng
+`spring.application.name`. Gateway lấy danh sách instance từ Eureka Server. Spring
+Cloud LoadBalancer dùng danh sách này để chọn đích HTTP cho route `lb://catalog-service`
+và các route tương tự. Request đi từ Gateway tới instance được chọn. Eureka quản lý
+registry và nhận heartbeat của các client.
+
+Gateway khai báo route tường minh cho từng nhóm API, gồm cả các route admin và payment
+callback. Các predicate, bộ lọc và JWT policy tiếp tục áp dụng trên các route đó.
+Operations Overview cũng dùng LoadBalancer cho URI `lb://` khi gọi readiness của
+backend. Mỗi lần kiểm tra phản ánh instance được chọn cho service đó.
+
+Cart gọi Catalog và Inventory, Order gọi Cart bằng `RestClient` có load balancing trong
+profile này. Các client dùng URL dạng `http://catalog-service`, trong đó hostname là
+service ID. Khi profile `eureka` vắng mặt, các client dùng URL HTTP trực tiếp.
+Xem [cách khởi động và kiểm tra registry](../../README.md#chạy-local).
 
 | Variable | Ý nghĩa |
 |---|---|
 | `SERVER_PORT` | port Gateway |
+| `EUREKA_DEFAULT_ZONE` | URL Eureka registry, mặc định `http://localhost:8761/eureka/` |
 | `CATALOG_SERVICE_URI` | địa chỉ Catalog upstream |
 | `INVENTORY_SERVICE_URI` | địa chỉ Inventory upstream |
 | `CART_SERVICE_URI` | địa chỉ Cart upstream |
 | `ORDER_SERVICE_URI` | địa chỉ Order upstream |
+| `PAYMENT_SERVICE_URI` | địa chỉ Payment upstream |
+| `NOTIFICATION_SERVICE_URI` | địa chỉ Notification upstream |
 | `GATEWAY_REDIS_URL` | Redis cho distributed limiter |
 | `KEYCLOAK_ISSUER_URI` | issuer bắt buộc |
 | `KEYCLOAK_JWK_SET_URI` | endpoint public key |
@@ -394,7 +413,7 @@ secret vì nó là Resource Server, không phải OAuth confidential client.
 
 Mỗi service mới cần thêm đồng thời:
 
-1. URI environment variable;
+1. service ID trên registry và URI cấu hình cho từng chế độ;
 2. route path rõ ràng, không match quá rộng;
 3. coarse role policy trong Security configuration;
 4. request-size/rate-limit phù hợp;

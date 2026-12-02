@@ -1,5 +1,6 @@
 package com.ngogia.eshop.cart.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,7 +14,7 @@ import java.time.Duration;
 public class DownstreamClientConfiguration {
 
     @Bean
-    RestClient catalogRestClient(RestClient.Builder builder,
+    RestClient catalogRestClient(@Qualifier("downstreamRestClientBuilder") RestClient.Builder builder,
                                  @Value("${eshop.clients.catalog-url}") String baseUrl,
                                  @Value("${eshop.clients.connect-timeout}") Duration connectTimeout,
                                  @Value("${eshop.clients.read-timeout}") Duration readTimeout) {
@@ -21,7 +22,7 @@ public class DownstreamClientConfiguration {
     }
 
     @Bean
-    RestClient inventoryRestClient(RestClient.Builder builder,
+    RestClient inventoryRestClient(@Qualifier("downstreamRestClientBuilder") RestClient.Builder builder,
                                    @Value("${eshop.clients.inventory-url}") String baseUrl,
                                    @Value("${eshop.clients.connect-timeout}") Duration connectTimeout,
                                    @Value("${eshop.clients.read-timeout}") Duration readTimeout) {

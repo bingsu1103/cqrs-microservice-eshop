@@ -1,0 +1,19 @@
+eureka:
+  client:
+    enabled: true
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+    webclient:
+      enabled: true
+  instance:
+    health-check-url-path: /actuator/health
+    status-page-url-path: /actuator/info
+
+eshop:
+  gateway:
+    catalog-uri: ${CATALOG_SERVICE_URI:lb://catalog-service}
+    inventory-uri: ${INVENTORY_SERVICE_URI:lb://inventory-service}
+    cart-uri: ${CART_SERVICE_URI:lb://cart-service}
+    order-uri: ${ORDER_SERVICE_URI:lb://order-service}
+    payment-uri: ${PAYMENT_SERVICE_URI:lb://payment-service}
+    notification-uri: ${NOTIFICATION_SERVICE_URI:lb://notification-service}

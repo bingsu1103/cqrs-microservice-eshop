@@ -28,19 +28,26 @@ docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml --profile events up -d --wait
 ```
 
-Sau khi dependencies healthy, chạy các process backend ở bảy terminal. Payment mặc định dùng
-Braintree Sandbox; lấy ba credential trong sandbox dashboard và chỉ đặt ở local environment,
-không commit chúng:
+Khởi động Eureka Discovery Server ở một terminal:
+
+```bash
+mvn -pl discovery-server spring-boot:run
+```
+
+Mở dashboard tại <http://localhost:8761>. Khi hạ tầng và Eureka đã chạy, khởi động bảy
+application dưới đây, mỗi lệnh ở một terminal. Dùng Compose profile `events` với nhóm
+cấu hình bật Kafka trong ví dụ. Payment mặc định dùng Braintree Sandbox. Đặt credential
+sandbox trong biến môi trường local.
 
 ```bash
 CATALOG_DB_URL=jdbc:postgresql://localhost:55432/catalog \
-mvn -pl catalog-service spring-boot:run
-mvn -pl inventory-service spring-boot:run
-mvn -pl cart-service spring-boot:run
+mvn -pl catalog-service spring-boot:run -Dspring-boot.run.profiles=eureka
+mvn -pl inventory-service spring-boot:run -Dspring-boot.run.profiles=eureka
+mvn -pl cart-service spring-boot:run -Dspring-boot.run.profiles=eureka
 ORDER_WORKFLOW_RELAY_ENABLED=true \
 ORDER_EVENT_CONSUMER_ENABLED=true \
 ORDER_NOTIFICATION_RELAY_ENABLED=true \
-mvn -pl order-service spring-boot:run
+mvn -pl order-service spring-boot:run -Dspring-boot.run.profiles=eureka
 PAYMENT_PROVIDER=BRAINTREE \
 BRAINTREE_ENVIRONMENT=SANDBOX \
 BRAINTREE_MERCHANT_ID=your-sandbox-merchant-id \
@@ -48,17 +55,36 @@ BRAINTREE_PUBLIC_KEY=your-sandbox-public-key \
 BRAINTREE_PRIVATE_KEY=your-sandbox-private-key \
 PAYMENT_COMMAND_CONSUMER_ENABLED=true \
 PAYMENT_OUTBOX_RELAY_ENABLED=true \
-mvn -pl payment-service spring-boot:run
+mvn -pl payment-service spring-boot:run -Dspring-boot.run.profiles=eureka
 NOTIFICATION_CONSUMER_ENABLED=true \
 NOTIFICATION_WORKER_ENABLED=true \
-mvn -pl notification-service spring-boot:run
-mvn -pl api-gateway spring-boot:run
+mvn -pl notification-service spring-boot:run -Dspring-boot.run.profiles=eureka
+mvn -pl api-gateway spring-boot:run -Dspring-boot.run.profiles=eureka
 ```
 
 Các cổng mặc định của application là Gateway `8080`, Keycloak `8081`, Catalog `8082`,
 Inventory `8083`, Cart `8084`, Order `8085`, Payment `8086` và Notification `8087`.
 
-Chạy UI/BFF ở terminal thứ tám:
+Kiểm tra service discovery sau khi các client đăng ký và Gateway làm mới registry:
+
+```bash
+curl -fsS -H 'Accept: application/json' http://localhost:8761/eureka/apps
+curl -fsS http://localhost:8080/api/v1/catalog/products
+```
+
+Registry sẽ có Gateway và sáu domain service. Có thể chạy thêm Catalog với
+`SERVER_PORT=8182` và cùng cấu hình database để xem hai instance dưới `CATALOG-SERVICE`.
+Gateway chọn instance qua Spring Cloud LoadBalancer khi xử lý route Catalog.
+Khi vừa khởi động, route có thể trả `503` trong lúc Gateway chờ đồng bộ registry.
+`EUREKA_DEFAULT_ZONE` cấu hình URL registry nếu thay đổi vị trí. Eureka mặc định bind
+loopback cho local. Nếu chạy từ host/container khác, đặt `DISCOVERY_BIND_ADDRESS` trên
+server và cấu hình `eureka.instance.hostname` trên client theo địa chỉ mà các peer gọi được.
+
+Để chạy chế độ URL trực tiếp, bỏ `-Dspring-boot.run.profiles=eureka` ở cả bảy lệnh. Chế
+độ này dùng URL local hoặc biến `*_SERVICE_URI` và có thể chạy độc lập với registry.
+Xem [cách Gateway định tuyến](docs/services/api-gateway-explain.md#16-service-discovery-và-biến-môi-trường).
+
+Chạy UI/BFF ở một terminal riêng:
 
 ```bash
 APP_BASE_URL=http://localhost:3000 \

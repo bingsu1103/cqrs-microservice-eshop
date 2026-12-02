@@ -20,6 +20,7 @@
     <description>Technology e-commerce platform built with Spring Boot and CQRS</description>
 
     <modules>
+        <module>discovery-server</module>
         <module>catalog-service</module>
         <module>api-gateway</module>
         <module>inventory-service</module>
