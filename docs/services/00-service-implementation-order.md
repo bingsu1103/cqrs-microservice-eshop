@@ -14,6 +14,6 @@ Trạng thái: `TODO` → `IN PROGRESS` → `DONE`; `BLOCKED` nghĩa là source 
 | 7 | Order Service | DONE | CQRS core, event/Saga store, Mongo projection/rebuild, Kafka outbox/inbox, timeout/manual recovery và full Order–Inventory–Payment Kafka system test với happy path + insufficient-stock compensation |
 | 8 | Payment Service | BLOCKED | Source Braintree Sandbox Hosted Fields/sale/refund/reconciliation và Kafka system test đã hoàn tất; còn external sandbox E2E bằng credential thật và xác nhận merchant account hỗ trợ VND |
 | 9 | Notification Service | DONE | PostgreSQL inbox, Order enriched contract, Kafka consumer, versioned email templates, Mailpit SMTP, replay dedup và DEAD/DLT failure drill đã được verify runtime |
-| 10 | Cross-service hardening | IN PROGRESS | automated backend/frontend gate, full Kafka Saga system test và HTTP/Kafka trace instrumentation đã có; còn external provider E2E, contract freeze, security/performance/image gates |
+| 10 | Cross-service hardening | IN PROGRESS | automated backend/frontend gate, full Kafka Saga system test, HTTP/Kafka trace instrumentation và targeted timeout/retry/circuit-breaker tests đã có; còn runtime resilience dashboard/fault drill, external provider E2E, contract freeze, security/performance/image gates |
 
 Service CQRS đi theo vertical slice: command/controller → command → aggregate → event → projection → query → tests. Service thường đi theo controller → service → domain → repository → tests. Không tạo skeleton rỗng cho tất cả services cùng lúc.

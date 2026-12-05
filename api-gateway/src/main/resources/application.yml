@@ -15,6 +15,9 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/eshop-dev}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/eshop-dev/protocol/openid-connect/certs}
   cloud:
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true
     gateway:
       server:
         webflux:
@@ -29,6 +32,11 @@ spring:
               predicates:
                 - Path=/api/v1/catalog/**,/api/v1/admin/products/**,/api/v1/admin/brands/**,/api/v1/admin/categories/**,/api/v1/admin/catalog/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: catalogGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -47,6 +55,11 @@ spring:
               predicates:
                 - Path=/api/v1/inventory/**,/api/v1/admin/inventory/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: inventoryGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -65,6 +78,11 @@ spring:
               predicates:
                 - Path=/api/v1/cart,/api/v1/cart/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: cartGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -83,6 +101,11 @@ spring:
               predicates:
                 - Path=/api/v1/orders,/api/v1/orders/**,/api/v1/admin/orders/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: orderGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -102,6 +125,11 @@ spring:
                 - Path=/api/v1/payments/vnpay/ipn
                 - Method=GET
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: paymentGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestSize
                   args:
                     maxSize: 32KB
@@ -113,6 +141,11 @@ spring:
               predicates:
                 - Path=/api/v1/admin/payments/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: paymentGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -130,6 +163,11 @@ spring:
               predicates:
                 - Path=/api/v1/payments/braintree/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: paymentGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -147,6 +185,11 @@ spring:
               predicates:
                 - Path=/api/v1/admin/notifications/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: notificationGateway
+                    fallbackUri: forward:/internal/downstream-unavailable
+                    statusCodes: [500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@gatewayKeyResolver}"
@@ -164,6 +207,33 @@ server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
   forward-headers-strategy: framework
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        slow-call-duration-threshold: 5s
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+    instances:
+      catalogGateway:
+        base-config: default
+      inventoryGateway:
+        base-config: default
+      cartGateway:
+        base-config: default
+      orderGateway:
+        base-config: default
+      paymentGateway:
+        base-config: default
+      notificationGateway:
+        base-config: default
 
 management:
   otlp.metrics.export.enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}

@@ -33,6 +33,7 @@ mvn -pl cart-service spring-boot:run
 | `CART_REDIS_URL` | `redis://localhost:6379` |
 | `CATALOG_SERVICE_URI` | `http://localhost:8082` |
 | `INVENTORY_SERVICE_URI` | `http://localhost:8083` |
+| `DOWNSTREAM_CONNECT_TIMEOUT` / `DOWNSTREAM_READ_TIMEOUT` | `2s` / `5s` |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8081/realms/eshop-dev` |
 | `CART_REQUIRED_AUDIENCE` | `api-gateway` |
 | `CART_TTL` | `P30D` |
@@ -42,3 +43,6 @@ mvn -pl cart-service spring-boot:run
 
 Redis writes use an atomic compare-and-set Lua script. The Redis key contains a
 SHA-256 digest of the JWT subject rather than the raw identity.
+
+Catalog and Inventory reads use separate circuit breakers and retry one time only for transient
+dependency-unavailable failures. Product/SKU 404 and other business failures are not retried.

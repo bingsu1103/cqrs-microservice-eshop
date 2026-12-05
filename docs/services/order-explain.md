@@ -194,6 +194,8 @@ kho. Braintree client là test double ở đúng provider boundary; không có f
   external sandbox E2E với merchant credential thật được ghi `BLOCKED` ở Payment và không chặn
   việc xác nhận Order Saga nội bộ;
 - timeout scheduler persistent đã xử lý `PENDING`, `STOCK_RESERVED`, `PAYMENT_PENDING` quá hạn;
+- checkout gọi Cart validation với connect timeout 2 giây, read timeout 5 giây, một retry cho lỗi
+  transient và circuit breaker riêng; HTTP 4xx/business rejection không retry;
   manual `force-cancel` chỉ dành cho order chưa thanh toán và yêu cầu role operator;
 - shadow rebuild dừng projection processor, replay đến Axon head token, tạo index, atomic rename
   shadow/live có backup rollback rồi resume processor;

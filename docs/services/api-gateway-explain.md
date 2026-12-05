@@ -306,8 +306,10 @@ Các filter route:
 - `RemoveResponseHeader=Server`: giảm fingerprinting;
 - `DedupeResponseHeader`: tránh header CORS trùng.
 
-HTTP connect timeout là 3 giây và response timeout là 10 giây. Gateway không retry
-mutation tự động vì retry POST mù có thể tạo side effect trùng.
+HTTP connect timeout là 3 giây và response timeout là 10 giây. Mỗi downstream service có
+Resilience4j circuit breaker riêng; lỗi transport/timeout/HTTP 5xx trả fallback
+`503 application/problem+json` kèm correlation ID. Gateway không cấu hình Retry filter vì retry
+POST mù có thể tạo side effect trùng.
 
 ## 13. Problem Details
 

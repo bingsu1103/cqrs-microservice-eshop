@@ -15,6 +15,7 @@ public final class CorrelationIdWebFilter implements WebFilter, Ordered {
 
     public static final String HEADER_NAME = "X-Correlation-ID";
     public static final String EXCHANGE_ATTRIBUTE = CorrelationIdWebFilter.class.getName() + ".value";
+    public static final String ORIGINAL_PATH_ATTRIBUTE = CorrelationIdWebFilter.class.getName() + ".originalPath";
 
     private final Supplier<UUID> uuidSupplier;
 
@@ -31,6 +32,7 @@ public final class CorrelationIdWebFilter implements WebFilter, Ordered {
         String incoming = normalize(exchange.getRequest().getHeaders().getFirst(HEADER_NAME));
         String correlationId = incoming == null ? uuidSupplier.get().toString() : incoming;
         exchange.getAttributes().put(EXCHANGE_ATTRIBUTE, correlationId);
+        exchange.getAttributes().put(ORIGINAL_PATH_ATTRIBUTE, exchange.getRequest().getURI().getRawPath());
         exchange.getResponse().getHeaders().set(HEADER_NAME, correlationId);
         ServerWebExchange mutated = exchange.mutate().request(request ->
                 request.headers(headers -> headers.set(HEADER_NAME, correlationId))).build();

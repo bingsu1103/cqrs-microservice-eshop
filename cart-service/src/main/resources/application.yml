@@ -20,6 +20,42 @@ server:
   shutdown: graceful
   forward-headers-strategy: framework
 
+resilience4j:
+  circuitbreaker:
+    configs:
+      downstream:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        slow-call-duration-threshold: 5s
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.ngogia.eshop.cart.client.DownstreamServiceUnavailable
+        ignore-exceptions:
+          - com.ngogia.eshop.cart.client.ProductUnavailable
+          - com.ngogia.eshop.cart.client.SkuUnavailable
+          - com.ngogia.eshop.cart.client.DownstreamRequestRejected
+    instances:
+      catalogClient:
+        base-config: downstream
+      inventoryClient:
+        base-config: downstream
+  retry:
+    configs:
+      downstream:
+        max-attempts: 2
+        wait-duration: 100ms
+        retry-exceptions:
+          - com.ngogia.eshop.cart.client.DownstreamServiceUnavailable
+    instances:
+      catalogClient:
+        base-config: downstream
+      inventoryClient:
+        base-config: downstream
 management:
   otlp.metrics.export.enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}
   tracing:

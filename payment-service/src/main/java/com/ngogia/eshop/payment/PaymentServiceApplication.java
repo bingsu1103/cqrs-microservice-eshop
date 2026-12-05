@@ -8,6 +8,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 public class PaymentServiceApplication {
     public static void main(String[] args) {
+        disableTransparentPostReplay();
         SpringApplication.run(PaymentServiceApplication.class, args);
+    }
+
+    static void disableTransparentPostReplay() {
+        System.setProperty("sun.net.http.retryPost", "false");
     }
 }

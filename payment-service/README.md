@@ -30,11 +30,19 @@ của BFF không được forward xuống service.
 | `BRAINTREE_PRIVATE_KEY` | Private key của sandbox; không commit |
 | `BRAINTREE_MERCHANT_ACCOUNT_ID` | Tùy chọn; dùng khi sandbox có merchant account VND riêng |
 | `BRAINTREE_CHECKOUT_BASE_URL` | Mặc định `http://localhost:3000/payment/braintree` |
+| `BRAINTREE_CONNECT_TIMEOUT` / `BRAINTREE_READ_TIMEOUT` | `PT2S` / `PT10S` |
+| `VNPAY_CONNECT_TIMEOUT` / `VNPAY_READ_TIMEOUT` | `PT2S` / `PT10S` |
 | `PAYMENT_COMMAND_CONSUMER_ENABLED` | Bật Kafka command consumer |
 | `PAYMENT_OUTBOX_RELAY_ENABLED` | Bật Kafka event relay |
 
 Copy `payment-service/.env.example` thành một file local bị Git ignore hoặc export trực tiếp trong
 terminal. Không đặt credential thật vào `application.yml`.
+
+Braintree và VNPay có circuit breaker riêng. Mỗi synchronous provider call chỉ có một attempt;
+sale/refund timeout không được gửi lại mù mà đi qua persisted state, provider request key và
+reconciliation. Khi khởi động Payment, `sun.net.http.retryPost=false` được đặt trước khi tạo SDK
+Braintree để JDK không tự phát lại POST sau khi mất response. Provider 4xx/not-found không được
+tính vào outage circuit nhưng vẫn được trả về dưới dạng provider failure.
 
 ```bash
 mvn -pl payment-service test

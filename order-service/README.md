@@ -45,6 +45,7 @@ mvn -pl order-service spring-boot:run
 | `ORDER_DB_URL` | `jdbc:postgresql://localhost:5434/orders` |
 | `ORDER_MONGODB_URI` | `mongodb://localhost:27017/order_read` |
 | `CART_SERVICE_URI` | `http://localhost:8084` |
+| `DOWNSTREAM_CONNECT_TIMEOUT` / `DOWNSTREAM_READ_TIMEOUT` | `2s` / `5s` |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8081/realms/eshop-dev` |
 | `ORDER_REQUIRED_AUDIENCE` | `api-gateway` |
 | `ORDER_WORKFLOW_RELAY_ENABLED` | `false` |
@@ -62,6 +63,10 @@ published command/event is at-least-once; participants use the envelope ID as
 their inbox/idempotency key. The notification relay publishes enriched
 `PaymentSucceeded`, `OrderConfirmed` and `OrderCancelled` events to
 `eshop.order.events.v1`.
+
+The checkout Cart validation call has a dedicated circuit breaker and one retry for transient
+transport/5xx failures. Client/business rejection and empty authoritative responses are not
+blindly retried.
 
 ## Timeout và manual recovery
 

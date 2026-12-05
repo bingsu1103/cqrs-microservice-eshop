@@ -32,7 +32,7 @@ at `http://localhost:8025`. It never delivers demo messages to a real mailbox.
 
 | Variable | Default |
 |---|---|
-| `SERVER_PORT` | `8086` |
+| `SERVER_PORT` | `8087` |
 | `NOTIFICATION_DB_URL` | `jdbc:postgresql://localhost:5437/notification` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 | `NOTIFICATION_CONSUMER_ENABLED` | `false` |
@@ -40,11 +40,17 @@ at `http://localhost:8025`. It never delivers demo messages to a real mailbox.
 | `ORDER_EVENTS_TOPIC` | `eshop.order.events.v1` |
 | `NOTIFICATION_DLT_TOPIC` | `eshop.notification.dlt.v1` |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` |
+| `SMTP_CONNECTION_TIMEOUT` | `5000` ms |
+| `SMTP_READ_TIMEOUT` / `SMTP_WRITE_TIMEOUT` | `10000` / `10000` ms |
 
 Order Service publishes enriched `PaymentSucceeded`, `OrderConfirmed` and
 `OrderCancelled` events to the single order topic. Notification deliberately
 does not consume the raw Payment topic because its Saga event omits recipient
 PII.
+
+SMTP socket timeouts bound each attempt. The worker remains the only retry layer and persists its
+5s/10s/20s/40s backoff plus terminal DLT state, so a generic in-memory retry is deliberately not
+stacked on top.
 
 ## Verification
 
